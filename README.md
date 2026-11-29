@@ -8,3 +8,13 @@
 > repository’s Issues, and contribute improvements through pull requests.
 
 # kora_target
+
+## Install
+
+1. Install with the [Kora installer](https://github.com/KoraFiveM/kora-installer) or the [txAdmin recipe](https://github.com/KoraFiveM/txAdminRecipe), or copy this folder into your `resources` directory.
+2. Make sure its dependencies start first: `kora_lib`, `kora_lib`.
+3. Add `ensure kora_target` to your `server.cfg`.
+
+## Configuration
+
+Settings live in `config.lua`. Debug output is off by default.
