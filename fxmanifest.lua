@@ -1,6 +1,5 @@
 fx_version 'cerulean'
 game 'gta5'
-dependency 'kora_lib'
 lua54 'yes'
 
 name 'kora_target'
