@@ -2,4 +2,4 @@ name: CI
 on: [push, pull_request]
 permissions: { contents: read }
 jobs:
-  ci: { uses: KoraFiveM/.github/.github/workflows/resource-ci.yml@main }
+  ci: { uses: KoraFiveM/.github/.github/workflows/resource-ci.yml@main, with: { tests_required: true } }
