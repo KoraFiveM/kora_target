@@ -5,7 +5,7 @@ local function readFile(path)
     local s = f:read('a'); f:close(); return s
 end
 local dir = debug.getinfo(1, 'S').source:match('@?(.*/)') or './'
-local root = dir .. '../../'
+local root = dir .. '../../../'
 local failed = 0
 local function check(cond, msg)
     if not cond then failed = failed + 1; print('FAIL: ' .. msg) end
