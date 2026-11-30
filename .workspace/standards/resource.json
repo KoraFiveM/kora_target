@@ -23,17 +23,17 @@
       "stubs/ox_target/fxmanifest.lua"
     ],
     "test": [
-      "test/kora_test_path.lua",
-      "test/smoke/ox_compat.lua",
-      "test/smoke/ox_target_stub.lua",
-      "test/smoke/qb_compat.lua",
-      "test/smoke/runtime.lua"
+      ".workspace/test/kora_test_path.lua",
+      ".workspace/test/smoke/ox_compat.lua",
+      ".workspace/test/smoke/ox_target_stub.lua",
+      ".workspace/test/smoke/qb_compat.lua",
+      ".workspace/test/smoke/runtime.lua"
     ]
   },
   "exclude": [
     ".git/*",
     ".github/*",
-    ".standards/*",
+    ".workspace/standards/*",
     "node_modules/*",
     "**/node_modules/*",
     "vendor/*",
