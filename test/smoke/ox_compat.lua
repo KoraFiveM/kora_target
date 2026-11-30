@@ -2,16 +2,18 @@ local scriptDir = debug.getinfo(1, 'S').source:match('@?(.*/)') or './'
 local resourceRoot = scriptDir .. '../../'
 -- kora_lib is a sibling in the flat GitHub layout and lives in [pre]/ on the
 -- server tree ([kora]/kora_target); KORA_LIB_DIR overrides both.
+-- kora_test_path.lua picks kora_lib's .workspace/test/ or, in older checkouts, test/.
+local koraTestPath = dofile(resourceRoot .. 'test/kora_test_path.lua')
 local function findKoraLib()
     local candidates = { os.getenv('KORA_LIB_DIR'), resourceRoot .. '../kora_lib', resourceRoot .. '../../[pre]/kora_lib' }
     for _, dir in pairs(candidates) do
-        local file = dir and io.open(dir .. '/test/harness.lua', 'r')
+        local file = dir and io.open(koraTestPath(dir .. '/', 'harness.lua'), 'r')
         if file then file:close(); return dir .. '/' end
     end
     return resourceRoot .. '../kora_lib/'
 end
 local koraLibRoot = findKoraLib()
-local koraLibTestRoot = koraLibRoot .. 'test/'
+local koraLibTestRoot = koraTestPath(koraLibRoot)
 package.path = koraLibTestRoot .. '?.lua;' .. package.path
 
 local harness = require('harness')

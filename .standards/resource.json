@@ -23,6 +23,7 @@
       "stubs/ox_target/fxmanifest.lua"
     ],
     "test": [
+      "test/kora_test_path.lua",
       "test/smoke/ox_compat.lua",
       "test/smoke/ox_target_stub.lua",
       "test/smoke/qb_compat.lua",
