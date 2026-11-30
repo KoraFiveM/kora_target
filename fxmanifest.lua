@@ -1,11 +1,10 @@
 fx_version 'cerulean'
 game 'gta5'
-dependency 'kora_lib'
 lua54 'yes'
 
 name 'kora_target'
 author 'Jamie'
-version '0.2.2'
+version '1.0.0'
 description 'World/zone/model targeting engine built on kora_lib'
 
 dependencies {
