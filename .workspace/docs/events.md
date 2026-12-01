@@ -58,6 +58,6 @@ Development-only: when `fft_kora_hooks` is enabled and an FFT session is active,
 | `LocalPlayer.state.isLoggedIn` | kora_core | When kora_target starts, pending `SpawnPed` configs are spawned if this is set. |
 | kora_core `metadata.isdead`, `metadata.inlaststand` | `exports.kora_core:getPlayerData()` | Blocks targeting when `disableWhileDead` is on. |
 
-## kora_qa
+## Kora.qa.mark
 
-Each option that runs calls `Kora.qa.mark('target:option', { label, name, resource })`. This is a no-op unless the player is running a kora_qa scenario.
+Each option that runs calls `Kora.qa.mark('target:option', { label, name, resource })`. This is a no-op unless a QA run is active.

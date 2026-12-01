@@ -71,4 +71,4 @@ exports.kora_target:removeZone(id)
 
 ## Testing
 
-`.workspace/test/run.sh` runs plain-Lua smoke tests (`.workspace/test/smoke/*.lua`) against stubbed natives. `tests/*.feature` contains kora_qa Gherkin scenarios, which are registered through `qa_feature` in `fxmanifest.lua`.
+`.workspace/test/run.sh` runs plain-Lua smoke tests (`.workspace/test/smoke/*.lua`) against stubbed natives.

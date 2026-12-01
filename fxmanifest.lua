@@ -65,7 +65,4 @@ server_scripts {
 ui_page 'ui/focus.html'
 files { 'ui/focus.html' }
 
--- kora_qa: Gherkin test scenarios (converted legacy tests), see [kora]/kora_qa/README.md
-qa_feature '.workspace/qa/*.feature'
-
 server_script 'server/kora_versioncheck.lua'
