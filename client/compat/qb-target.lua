@@ -397,7 +397,7 @@ end
 -- constructed PolyZone object: PolyZone's `scale`/`offset` grow a box beyond
 -- the length/width it was created with, and an AABB that missed that growth
 -- would silently hide the zone from the resolver. When those are present the
--- bound is simply not derived and the zone stays in the unindexed scan --
+-- bound is not derived and the zone stays in the unindexed scan --
 -- slower, never wrong. See Target._zoneBounds in client/state.lua.
 local function legacyBoxBounds(center, length, width, boxOpts)
     if boxOpts.scale or boxOpts.offset then return nil end
