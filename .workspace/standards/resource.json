@@ -9,10 +9,10 @@
       "client/loop.lua",
       "client/sprites.lua",
       "client/state.lua",
-      "fft_hooks.lua"
+      "client/fft_hooks.lua"
     ],
     "server": [
-      "kora_versioncheck.lua",
+      "server/kora_versioncheck.lua",
       "server/server.lua"
     ],
     "shared": [
@@ -47,7 +47,7 @@
     "txData/*",
     "storage/*",
     "stream/*",
-    "docs/*",
+    ".workspace/docs/*",
     "__pycache__/*",
     "modules/lookup/data/*"
   ],

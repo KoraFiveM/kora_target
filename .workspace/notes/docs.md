@@ -4,9 +4,10 @@ A crosshair/zone-based targeting engine built on `kora_lib` (`Kora.raycast` for 
 
 `PolyZone` is not required by kora_target or the native kora_lib stack. The
 qb-target compatibility exports return kora_lib-backed, zone-compatible objects
-without it. Start the optional `PolyZone` wrapper only for a third-party
-resource whose manifest imports `@PolyZone/...`; when present, its classes can
-still be passed to `AddComboZone`.
+without it. A third-party resource whose manifest imports `@PolyZone/...` needs
+no PolyZone resource either: kora_lib hosts the shim and patches that include at
+boot (it needs `add_filesystem_permission kora_lib write <resource>` in
+`server.cfg`). The resulting classes can still be passed to `AddComboZone`.
 
 ## Usage
 Hold `Config.target.keybind` (default `LMENU`, i.e. left Alt) to enter targeting mode. While held, aiming at a registered entity/model/global-type/global-bone/zone shows a world-space prompt fixed at screen centre (it never moves the mouse pointer or takes NUI focus). A zone match is decided by where the crosshair's raycast actually lands, not by whether the player is standing inside a zone -- you don't need to be inside a zone to target it, just aiming at a point within it. Release Alt to act: a sole available option runs immediately (its label is shown in the prompt while held); two or more options open kora_lib's pointer-free interact selector after Alt is released. Use scroll or Up/Down to choose, then E to select.

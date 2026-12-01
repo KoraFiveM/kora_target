@@ -680,4 +680,4 @@ Networked entities passed to `addEntity` are also indexed by network id, so thei
 
 ### Development-only exports
 
-When the replicated convar `fft_kora_hooks` is `true`, `fft_hooks.lua` adds the client exports `fftVersion` and `fftAction`. `fftAction` only accepts calls from a resource named `fft`. These exist for automated test runs and are not a public API.
+When the replicated convar `fft_kora_hooks` is `true`, `client/fft_hooks.lua` adds the client exports `fftVersion` and `fftAction`. `fftAction` only accepts calls from a resource named `fft`. These exist for automated test runs and are not a public API.
