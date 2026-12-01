@@ -767,7 +767,7 @@ local function menuTargetInRange(candidates)
     return false
 end
 
--- kora_qa hook: lets `When I select the "<label>" target option` complete on its
+-- Kora.qa.mark hook (no-op unless a QA run is active): lets `When I select the "<label>" target option` complete on its
 -- own. Kora.qa.mark is a no-op unless the local player is running a QA
 -- scenario; pcall keeps kora_lib builds without the qa module harmless.
 local function qaMarkOption(candidate)
