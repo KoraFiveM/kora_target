@@ -793,7 +793,7 @@ local function runOption(candidate)
         Target._cancelCurrentTargeting()
         return
     end
-    -- Sole FFT seam: fft_hooks.lua (opt-in) observes selections that passed every gate.
+    -- Sole FFT seam: client/fft_hooks.lua (opt-in) observes selections that passed every gate.
     if Target._fftSelected then Target._fftSelected(candidate) end
     pcall(qaMarkOption, candidate)
     local ok, err

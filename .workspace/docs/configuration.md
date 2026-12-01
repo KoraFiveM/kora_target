@@ -137,7 +137,7 @@ See [Performance](./performance.md) for what these settings trade off.
 | --- | --- | --- | --- |
 | `kora_target:oxGroups` | integer | `1` | `0` disables ox_target `groups` enforcement, so groups are passed through unchecked. |
 | `kora_target:oxMenuTimeoutMs` | integer | `15000` | How long an ox_target sub-menu (`openMenu`) stays current before it resets to the home menu. `0` means it never resets. |
-| `fft_kora_hooks` | string | `'false'` | `'true'` loads the optional FFT test hooks in `fft_hooks.lua`. Development only. |
+| `fft_kora_hooks` | string | `'false'` | `'true'` loads the optional FFT test hooks in `client/fft_hooks.lua`. Development only. |
 
 These are read on the client with `GetConvar`/`GetConvarInt`, so set them with `setr` (replicated):
 
