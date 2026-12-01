@@ -9,10 +9,10 @@
 ---@field allowInVehicle? boolean Keeps this option usable while the player is seated in a vehicle even though Config.target.disableInVehicle is on. Overrides the zone's own allowInVehicle.
 ---@field onSelect fun(entity: number|nil, data: any)
 ---@field data? any
----@field item? string Opaque passthrough -- never interpreted, see docs.md.
----@field job? string|table Opaque passthrough -- never interpreted, see docs.md.
----@field gang? string|table Opaque passthrough -- never interpreted, see docs.md.
----@field groups? string|table Opaque passthrough -- never interpreted, see docs.md.
+---@field item? string Opaque passthrough -- never interpreted, see .workspace/notes/docs.md.
+---@field job? string|table Opaque passthrough -- never interpreted, see .workspace/notes/docs.md.
+---@field gang? string|table Opaque passthrough -- never interpreted, see .workspace/notes/docs.md.
+---@field groups? string|table Opaque passthrough -- never interpreted, see .workspace/notes/docs.md.
 
 Target = Target or {}
 

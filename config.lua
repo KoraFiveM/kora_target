@@ -69,7 +69,7 @@ Config.target = {
     -- vehicle (driver or passenger), and an open eye or option menu closes when
     -- they get in. Stops ATMs, peds and other world interactions being used from
     -- a car. Set false to allow targeting from inside vehicles. Individual options
-    -- (or whole zones) can opt back in with allowInVehicle = true; see docs.md.
+    -- (or whole zones) can opt back in with allowInVehicle = true; see .workspace/notes/docs.md.
     disableInVehicle = true,
 
     maxDistance = 10.0,            -- meters; Kora.raycast.fromCamera's max reach while the hold key is down

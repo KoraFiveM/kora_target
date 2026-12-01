@@ -31,7 +31,7 @@ Settings live in `config.lua`. Debug output is off by default.
 
 ## Exports
 
-Client: `addBoxZone`, `addSphereZone`, `addPolyZone`, `removeZone`, `addEntity`, `removeEntity`, `addModel`, `removeModel`, `addTargetBone`, `addGlobalBone`, `removeGlobalBone`, `addGlobalType`, `removeGlobalType`, `setEnabled`, `getState`; server: `registerServerAction`, `runServerAction`. See [docs/](docs/index.md) for the API.
+Client: `addBoxZone`, `addSphereZone`, `addPolyZone`, `removeZone`, `addEntity`, `removeEntity`, `addModel`, `removeModel`, `addTargetBone`, `addGlobalBone`, `removeGlobalBone`, `addGlobalType`, `removeGlobalType`, `setEnabled`, `getState`; server: `registerServerAction`, `runServerAction`. See [.workspace/docs/](.workspace/docs/index.md) for the API.
 
 ## Compatibility
 

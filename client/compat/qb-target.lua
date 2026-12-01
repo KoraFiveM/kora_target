@@ -41,7 +41,7 @@ local function dispatchLegacy(option, entity)
 end
 
 -- job/gang/item/jobType enforcement lives in this shim, not kora_target's framework-agnostic core
--- (see ../../docs.md "Opaque fields"). Reads kora_core directly, keeping legacy zero-based grades.
+-- (see .workspace/notes/docs.md "Opaque fields"). Reads kora_core directly, keeping legacy zero-based grades.
 -- Semantics ported from real qb-target's JobCheck/JobTypeCheck/GangCheck/CitizenCheck.
 local coreAvailable, PlayerData
 
