@@ -26,7 +26,11 @@ Kora.callback.register('kora_target:server:runAction', function(src, name, netId
     local ok = results[1]
 
     if not ok then
-        Kora.logging.error('action.handler_errored', 'A server action handler errored', { action = name, error = tostring(results[2]) })
+        Kora.logging.error(
+            'action.handler_errored',
+            'A server action handler errored',
+            { action = name, error = tostring(results[2]) }
+        )
         return false, 'Server action errored.'
     end
 
@@ -46,11 +50,17 @@ function ServerTarget.registerServerAction(name, handler, opts)
     assert(type(handler) == 'function', 'registerServerAction requires a handler function.')
     opts = opts or {}
     local maxDistance = tonumber(opts.maxDistance) or Config.target.serverActionMaxDistance
-    assert(maxDistance > 0 and maxDistance <= Config.target.serverActionMaxDistance,
-        'registerServerAction maxDistance must be within the configured server cap.')
+    assert(
+        maxDistance > 0 and maxDistance <= Config.target.serverActionMaxDistance,
+        'registerServerAction maxDistance must be within the configured server cap.'
+    )
 
     if serverActions[name] then
-        Kora.logging.warn('action.already_registered', 'Server action is already registered; overwriting the previous handler. Two resources (or a restarted resource) are registering the same action name.', { action = name })
+        Kora.logging.warn(
+            'action.already_registered',
+            'Server action is already registered; overwriting the previous handler. Two resources (or a restarted resource) are registering the same action name.',
+            { action = name }
+        )
     end
 
     serverActions[name] = {
@@ -61,9 +71,13 @@ function ServerTarget.registerServerAction(name, handler, opts)
 end
 
 AddEventHandler('onResourceStop', function(resource)
-    if resource == GetCurrentResourceName() then return end
+    if resource == GetCurrentResourceName() then
+        return
+    end
     for name, action in pairs(serverActions) do
-        if action.resource == resource then serverActions[name] = nil end
+        if action.resource == resource then
+            serverActions[name] = nil
+        end
     end
 end)
 

@@ -15,8 +15,15 @@ local isCallable = Kora.util.isCallable
 -- handlers (client/main.lua getResponse); everything else on the option
 -- (name, label, bones, distance, offset, menuName, ...) is passed through.
 local RESPONSE_STRIPPED = {
-    icon = true, groups = true, items = true, canInteract = true, onSelect = true,
-    export = true, event = true, serverEvent = true, command = true,
+    icon = true,
+    groups = true,
+    items = true,
+    canInteract = true,
+    onSelect = true,
+    export = true,
+    event = true,
+    serverEvent = true,
+    command = true,
 }
 
 -- The compat response uses the captured hit, while native Kora callbacks keep their arguments.
@@ -24,21 +31,26 @@ local function responseFor(entity, context, server, option)
     local coords = context and context.anchorCoords
     local response = {}
     for key, value in pairs(option or {}) do
-        if not RESPONSE_STRIPPED[key] then response[key] = value end
+        if not RESPONSE_STRIPPED[key] then
+            response[key] = value
+        end
     end
     response.entity = entity or 0
     response.coords = coords and vector3(coords.x, coords.y, coords.z) or nil
     response.distance = context and context.distance or nil
     response.zone = context and context.registration.kind == 'zone' and context.registration.id or nil
     if server then
-        response.entity = entity and entity ~= 0 and DoesEntityExist(entity) and NetworkGetEntityIsNetworked(entity)
-            and NetworkGetNetworkIdFromEntity(entity) or 0
+        response.entity = entity
+                and entity ~= 0
+                and DoesEntityExist(entity)
+                and NetworkGetEntityIsNetworked(entity)
+                and NetworkGetNetworkIdFromEntity(entity)
+            or 0
     end
     return response
 end
 
 -- Sub-menus (openMenu / menuName)
---
 -- Upstream shows only options whose menuName equals the current menu
 -- (nil = home). Selecting an option with openMenu switches the menu and the
 -- next targeting pass shows that menu's options plus a 'builtin:goback'
@@ -54,17 +66,25 @@ local function menuTimeoutMs()
 end
 
 local function removeGoback()
-    if not gobackIds then return end
-    for _, id in pairs(gobackIds) do Target.destroyRegistration(id) end
+    if not gobackIds then
+        return
+    end
+    for _, id in pairs(gobackIds) do
+        Target.destroyRegistration(id)
+    end
     gobackIds = nil
 end
 
 local function goBack()
     local previous = table.remove(menuHistory)
     currentMenu = previous or nil
-    if not currentMenu then menuHistory = {} end
+    if not currentMenu then
+        menuHistory = {}
+    end
     menuSetAt = GetGameTimer()
-    if not currentMenu then removeGoback() end
+    if not currentMenu then
+        removeGoback()
+    end
 end
 
 -- Zones are not covered by the global-type entries, so zones that use menus
@@ -74,14 +94,22 @@ local function gobackOption()
         name = GOBACK_NAME,
         label = Target.text and Target.text('goBack', 'Go back') or 'Go back',
         icon = 'fa-solid fa-circle-chevron-left',
-        canInteract = function() return currentMenu ~= nil end,
-        onSelect = function() goBack() end,
-        _onSelectContext = function() goBack() end,
+        canInteract = function()
+            return currentMenu ~= nil
+        end,
+        onSelect = function()
+            goBack()
+        end,
+        _onSelectContext = function()
+            goBack()
+        end,
     }
 end
 
 local function ensureGoback()
-    if gobackIds then return end
+    if gobackIds then
+        return
+    end
     gobackIds = {}
     for _, entityType in ipairs({ 'ped', 'vehicle', 'object', 'player' }) do
         gobackIds[entityType] = Target.addGlobalType(entityType, { gobackOption() })
@@ -101,7 +129,9 @@ end
 
 -- Called before the option's own handler, like upstream's NUI select callback.
 local function enterMenu(option)
-    if not option.openMenu then return end
+    if not option.openMenu then
+        return
+    end
     menuHistory[#menuHistory + 1] = currentMenu or false
     -- table.remove on a `false` entry returns false; normalised in goBack.
     currentMenu = option.openMenu ~= 'home' and option.openMenu or nil
@@ -129,7 +159,10 @@ local function dispatchLegacy(option, entity, context, invoker)
         end)
         if not ok then
             Kora.logging.error('compat.ox_export_failed', 'Export for an option failed', {
-                targetResource = tostring(resource), export = tostring(option.export), option = tostring(option.label), error = tostring(err),
+                targetResource = tostring(resource),
+                export = tostring(option.export),
+                option = tostring(option.label),
+                error = tostring(err),
             })
         end
     elseif option.event then
@@ -155,21 +188,33 @@ local function groupGrade(entry, name)
 end
 
 local function hasGroup(groups)
-    if not Target._playerData then return true end
+    if not Target._playerData then
+        return true
+    end
     local available, data = Target._playerData()
-    if not available then return true end
-    if not data then return false end
+    if not available then
+        return true
+    end
+    if not data then
+        return false
+    end
 
     local function satisfied(name, minGrade)
         local grade = groupGrade(data.job, name) or groupGrade(data.gang, name)
         return grade ~= nil and grade >= (tonumber(minGrade) or 0)
     end
 
-    if type(groups) == 'string' then return satisfied(groups, 0) end
-    if type(groups) ~= 'table' then return true end
+    if type(groups) == 'string' then
+        return satisfied(groups, 0)
+    end
+    if type(groups) ~= 'table' then
+        return true
+    end
     for key, value in pairs(groups) do
         if type(key) == 'number' then
-            if satisfied(value, 0) then return true end
+            if satisfied(value, 0) then
+                return true
+            end
         elseif satisfied(key, value) then
             return true
         end
@@ -180,7 +225,9 @@ end
 -- ox_target accepts either an array of options or one bare option table.
 local function optionList(options)
     assert(type(options) == 'table', 'ox_target options must be a table.')
-    if options[1] == nil and next(options) ~= nil then return { options } end
+    if options[1] == nil and next(options) ~= nil then
+        return { options }
+    end
     return options
 end
 
@@ -202,17 +249,27 @@ local function playerHas(name, amount)
     local key = tostring(name) .. ':' .. tostring(amount)
     local now = GetGameTimer()
     local hit = hasCache[key]
-    if hit and now - hit.at < HAS_CACHE_MS then return hit.value end
-    local ok, result = pcall(function() return exports.kora_inventory:HasItem(name, amount) end)
-    if not ok then return nil end
+    if hit and now - hit.at < HAS_CACHE_MS then
+        return hit.value
+    end
+    local ok, result = pcall(function()
+        return exports.kora_inventory:HasItem(name, amount)
+    end)
+    if not ok then
+        return nil
+    end
     result = result == true
     hasCache[key] = { at = now, value = result }
     return result
 end
 
-local function clearHasCache() hasCache = {} end
+local function clearHasCache()
+    hasCache = {}
+end
 for _, eventName in ipairs({ 'qb-inventory:client:updateInventory', 'inventory:client:updateInventory' }) do
-    if type(RegisterNetEvent) == 'function' then RegisterNetEvent(eventName, clearHasCache) end
+    if type(RegisterNetEvent) == 'function' then
+        RegisterNetEvent(eventName, clearHasCache)
+    end
 end
 
 local function hasItems(filter, hasAny)
@@ -220,7 +277,10 @@ local function hasItems(filter, hasAny)
         local result = playerHas(name, amount)
         if result == nil and not inventoryWarned then
             inventoryWarned = true
-            Kora.logging.warn('compat.ox_inventory_unavailable', 'Option sets items but kora_inventory is unavailable; item requirements cannot be checked and will not deny')
+            Kora.logging.warn(
+                'compat.ox_inventory_unavailable',
+                'Option sets items but kora_inventory is unavailable; item requirements cannot be checked and will not deny'
+            )
         end
         return result
     end
@@ -232,9 +292,13 @@ local function hasItems(filter, hasAny)
         hasAny = false
     elseif kind == 'table' then
         if filter[1] ~= nil then
-            for _, name in ipairs(filter) do entries[#entries + 1] = { name, 1 } end
+            for _, name in ipairs(filter) do
+                entries[#entries + 1] = { name, 1 }
+            end
         else
-            for name, amount in pairs(filter) do entries[#entries + 1] = { name, tonumber(amount) or 1 } end
+            for name, amount in pairs(filter) do
+                entries[#entries + 1] = { name, tonumber(amount) or 1 }
+            end
         end
     else
         return true
@@ -242,9 +306,13 @@ local function hasItems(filter, hasAny)
 
     for _, entry in ipairs(entries) do
         local result = check(entry[1], entry[2])
-        if result == nil then return true end
+        if result == nil then
+            return true
+        end
         if hasAny then
-            if result then return true end
+            if result then
+                return true
+            end
         elseif not result then
             return false
         end
@@ -258,14 +326,19 @@ end
 -- (upstream names the flag `absoluteOffset`; `offsetAbsolute` is accepted too).
 local function offsetAllows(option, entity, coords)
     local offset = option.offset
-    if not offset or not coords or not entity or entity == 0 then return true end
-    if not DoesEntityExist(entity) then return false end
+    if not offset or not coords or not entity or entity == 0 then
+        return true
+    end
+    if not DoesEntityExist(entity) then
+        return false
+    end
     if not option.absoluteOffset and not option.offsetAbsolute then
         local min, max = GetModelDimensions(GetEntityModel(entity))
         offset = vector3(
             (max.x - min.x) * offset.x + min.x,
             (max.y - min.y) * offset.y + min.y,
-            (max.z - min.z) * offset.z + min.z)
+            (max.z - min.z) * offset.z + min.z
+        )
     end
     local world = GetOffsetFromEntityInWorldCoords(entity, offset.x, offset.y, offset.z)
     local dx, dy, dz = coords.x - world.x, coords.y - world.y, coords.z - world.z
@@ -287,7 +360,11 @@ local function makeCanInteract(option, isZone)
     if enforce then
         local available = Target._playerData and (Target._playerData())
         if not available then
-            Kora.logging.warn('compat.ox_groups_without_core', 'Option sets groups but no kora_core identity is running; groups cannot be checked and the option will be shown to everyone', { option = tostring(option.label) })
+            Kora.logging.warn(
+                'compat.ox_groups_without_core',
+                'Option sets groups but no kora_core identity is running; groups cannot be checked and the option will be shown to everyone',
+                { option = tostring(option.label) }
+            )
         end
     end
 
@@ -297,10 +374,18 @@ local function makeCanInteract(option, isZone)
     -- contract is (entity, distance, coords, name, bone). Zones pass entity 0 in ox_target.
     -- `bone` is not tracked by the resolver and is always nil.
     return function(entity, distance, _, anchorCoords)
-        if option.menuName ~= activeMenu() then return false end
-        if enforce and not hasGroup(groups) then return false end
-        if option.items and not hasItems(option.items, option.anyItem) then return false end
-        if not isZone and option.offset and not offsetAllows(option, entity, anchorCoords) then return false end
+        if option.menuName ~= activeMenu() then
+            return false
+        end
+        if enforce and not hasGroup(groups) then
+            return false
+        end
+        if option.items and not hasItems(option.items, option.anyItem) then
+            return false
+        end
+        if not isZone and option.offset and not offsetAllows(option, entity, anchorCoords) then
+            return false
+        end
         if userCheck then
             local coords = anchorCoords and vector3(anchorCoords.x, anchorCoords.y, anchorCoords.z) or nil
             -- Upstream hides the option on any falsy result, including a bare `return`.
@@ -318,7 +403,9 @@ local function translateOxOptions(options, isZone)
 
     for i, option in ipairs(options) do
         local bones = option.bones
-        if type(bones) == 'string' then bones = { bones } end
+        if type(bones) == 'string' then
+            bones = { bones }
+        end
 
         translated[i] = {
             name = option.name,
@@ -373,7 +460,9 @@ local function addBoxZone(zoneOpts)
         drawSprite = zoneOpts.drawSprite,
         options = translateOxOptions(zoneOpts.options, true),
     })
-    if zoneOpts.name then zonesByName[zoneOpts.name] = id end
+    if zoneOpts.name then
+        zonesByName[zoneOpts.name] = id
+    end
     return id
 end
 
@@ -387,7 +476,9 @@ local function addSphereZone(zoneOpts)
         drawSprite = zoneOpts.drawSprite,
         options = translateOxOptions(zoneOpts.options, true),
     })
-    if zoneOpts.name then zonesByName[zoneOpts.name] = id end
+    if zoneOpts.name then
+        zonesByName[zoneOpts.name] = id
+    end
     return id
 end
 
@@ -401,7 +492,9 @@ local function addPolyZone(zoneOpts)
         drawSprite = zoneOpts.drawSprite,
         options = translateOxOptions(zoneOpts.options, true),
     })
-    if zoneOpts.name then zonesByName[zoneOpts.name] = id end
+    if zoneOpts.name then
+        zonesByName[zoneOpts.name] = id
+    end
     return id
 end
 
@@ -426,28 +519,40 @@ local function removeZone(id)
         zonesByName[id] = nil
         id = named
     end
-    if id == nil then return false end
+    if id == nil then
+        return false
+    end
     for name, zoneId in pairs(zonesByName) do
-        if zoneId == id then zonesByName[name] = nil end
+        if zoneId == id then
+            zonesByName[name] = nil
+        end
     end
     return Target.removeZone(id)
 end
 
 local function optionNames(names)
     local wanted = {}
-    for _, name in ipairs(type(names) == 'table' and names or { names }) do wanted[name] = true end
+    for _, name in ipairs(type(names) == 'table' and names or { names }) do
+        wanted[name] = true
+    end
     return wanted
 end
 
 local function removeNamedOptions(id, wanted)
     local registration = Target.registrations[id]
-    if not registration then return false end
+    if not registration then
+        return false
+    end
 
     local remaining = {}
     for _, option in ipairs(registration.options) do
-        if not wanted[option.name] then remaining[#remaining + 1] = option end
+        if not wanted[option.name] then
+            remaining[#remaining + 1] = option
+        end
     end
-    if #remaining == #registration.options then return false end
+    if #remaining == #registration.options then
+        return false
+    end
 
     if #remaining == 0 then
         Target.destroyRegistration(id)
@@ -462,12 +567,16 @@ end
 -- registrations on the same key are left alone.
 local function removeNamedFromIndex(index, key, wanted)
     local ids = {}
-    for id in pairs(index[key] or {}) do ids[#ids + 1] = id end
+    for id in pairs(index[key] or {}) do
+        ids[#ids + 1] = id
+    end
     local removed = false
     for _, id in ipairs(ids) do
         local registration = Target.registrations[id]
         local first = registration and registration.options[1]
-        if first and first._oxCompat and removeNamedOptions(id, wanted) then removed = true end
+        if first and first._oxCompat and removeNamedOptions(id, wanted) then
+            removed = true
+        end
     end
     return removed
 end
@@ -479,7 +588,9 @@ local function removeLocalEntity(entities, names)
     local removedAny = false
     for _, entity in ipairs(type(entities) == 'table' and entities or { entities }) do
         if wanted then
-            if removeNamedFromIndex(Target.byEntity, entity, wanted) then removedAny = true end
+            if removeNamedFromIndex(Target.byEntity, entity, wanted) then
+                removedAny = true
+            end
         elseif Target.removeEntity(entity) then
             removedAny = true
         end
@@ -489,12 +600,16 @@ local function removeLocalEntity(entities, names)
 end
 
 local function removeModel(models, names)
-    if names == nil then return Target.removeModel(models) end
+    if names == nil then
+        return Target.removeModel(models)
+    end
 
     local wanted, removedAny = optionNames(names), false
     for _, model in ipairs(type(models) == 'table' and models or { models }) do
         local hash = type(model) == 'string' and joaat(model) or model
-        if removeNamedFromIndex(Target.byModel, hash, wanted) then removedAny = true end
+        if removeNamedFromIndex(Target.byModel, hash, wanted) then
+            removedAny = true
+        end
     end
     return removedAny
 end
@@ -519,11 +634,15 @@ local function removeGlobal(entityType)
 
         local ids = {}
         for id in pairs(Target.byGlobalType[entityType] or {}) do
-            if Target.registrations[id]._oxGlobal then ids[#ids + 1] = id end
+            if Target.registrations[id]._oxGlobal then
+                ids[#ids + 1] = id
+            end
         end
         local wanted, removed = optionNames(names), false
         for _, id in ipairs(ids) do
-            if removeNamedOptions(id, wanted) then removed = true end
+            if removeNamedOptions(id, wanted) then
+                removed = true
+            end
         end
         return removed
     end
@@ -545,7 +664,8 @@ local function addGlobalOption(options)
 
     local entries = {}
     for _, entityType in ipairs({ 'ped', 'vehicle', 'object', 'player' }) do
-        entries[#entries + 1] = { entityType = entityType, id = Target.addGlobalType(entityType, translateOxOptions(options)) }
+        entries[#entries + 1] =
+            { entityType = entityType, id = Target.addGlobalType(entityType, translateOxOptions(options)) }
     end
 
     globalOptionGroups[groupId] = entries
@@ -557,20 +677,26 @@ local function removeGlobalOption(groupId)
         local wanted, removed = optionNames(groupId), false
         for _, entries in pairs(globalOptionGroups) do
             for _, entry in ipairs(entries) do
-                if removeNamedOptions(entry.id, wanted) then removed = true end
+                if removeNamedOptions(entry.id, wanted) then
+                    removed = true
+                end
             end
         end
         return removed
     end
 
     local entries = globalOptionGroups[groupId]
-    if not entries then return false end
+    if not entries then
+        return false
+    end
 
     globalOptionGroups[groupId] = nil
 
     local removedAny = false
     for _, entry in ipairs(entries) do
-        if Target.removeGlobalType(entry.entityType, entry.id) then removedAny = true end
+        if Target.removeGlobalType(entry.entityType, entry.id) then
+            removedAny = true
+        end
     end
 
     return removedAny
@@ -579,7 +705,9 @@ end
 ---@param value any
 ---@return table
 local function toArray(value)
-    if type(value) == 'table' then return value end
+    if type(value) == 'table' then
+        return value
+    end
     return { value }
 end
 
@@ -593,7 +721,9 @@ end
 local function removeEntity(netIds)
     local removedAny = false
     for _, netId in ipairs(toArray(netIds)) do
-        if Target._removeNetworkEntity(netId) then removedAny = true end
+        if Target._removeNetworkEntity(netId) then
+            removedAny = true
+        end
     end
 
     return removedAny

@@ -18,10 +18,14 @@ local isCallable = Kora.util.isCallable
 
 local function dispatchLegacy(option, entity)
     local data = {}
-    for k, v in pairs(option) do data[k] = v end
+    for k, v in pairs(option) do
+        data[k] = v
+    end
     data.entity = entity
     -- The aimed entity may have despawned between the hover and the click.
-    if entity and entity ~= 0 and DoesEntityExist(entity) then data.coords = GetEntityCoords(entity) end
+    if entity and entity ~= 0 and DoesEntityExist(entity) then
+        data.coords = GetEntityCoords(entity)
+    end
 
     if isCallable(option.action) then
         option.action(entity)
@@ -74,23 +78,33 @@ RegisterNetEvent('QBCore:Client:OnPlayerUnload', function()
     deleteSpawnedPeds()
 end)
 RegisterNetEvent('QBCore:Client:OnPlayerUpdated', function(key, val)
-    if not PlayerData then return end
-    if key == 'job' then PlayerData.job = val
-    elseif key == 'gang' then PlayerData.gang = val
-    elseif key == 'all' then PlayerData = val end
+    if not PlayerData then
+        return
+    end
+    if key == 'job' then
+        PlayerData.job = val
+    elseif key == 'gang' then
+        PlayerData.gang = val
+    elseif key == 'all' then
+        PlayerData = val
+    end
 end)
 
 -- PlayerData can be an empty table between characters (kora_core clears it on
 -- unload) or carry a job/gang without a grade; never index through nil there.
 local function gradeLevel(entry)
     local grade = type(entry) == 'table' and entry.grade or nil
-    if type(grade) == 'table' then grade = grade.level end
+    if type(grade) == 'table' then
+        grade = grade.level
+    end
     return tonumber(grade or 0) or 0
 end
 
 local function jobCheck(job)
     local current = type(PlayerData) == 'table' and PlayerData.job
-    if type(current) ~= 'table' then return false end
+    if type(current) ~= 'table' then
+        return false
+    end
     if type(job) == 'table' then
         local required = job[current.name]
         return required ~= nil and gradeLevel(current) >= required
@@ -100,14 +114,20 @@ end
 
 local function jobTypeCheck(jobType)
     local current = type(PlayerData) == 'table' and PlayerData.job
-    if type(current) ~= 'table' then return false end
-    if type(jobType) == 'table' then return jobType[current.type] ~= nil end
+    if type(current) ~= 'table' then
+        return false
+    end
+    if type(jobType) == 'table' then
+        return jobType[current.type] ~= nil
+    end
     return jobType == 'all' or jobType == current.type
 end
 
 local function gangCheck(gang)
     local current = type(PlayerData) == 'table' and PlayerData.gang
-    if type(current) ~= 'table' then return false end
+    if type(current) ~= 'table' then
+        return false
+    end
     if type(gang) == 'table' then
         local required = gang[current.name]
         return required ~= nil and gradeLevel(current) >= required
@@ -116,34 +136,66 @@ local function gangCheck(gang)
 end
 
 local function citizenCheck(citizenid)
-    if type(PlayerData) ~= 'table' then return false end
-    if type(citizenid) == 'table' then return citizenid[PlayerData.citizenid] end
+    if type(PlayerData) ~= 'table' then
+        return false
+    end
+    if type(citizenid) == 'table' then
+        return citizenid[PlayerData.citizenid]
+    end
     return citizenid == PlayerData.citizenid
 end
 
 -- Wraps a translated option's canInteract with the enforcement chain: ALL supplied filters must pass
 -- (like real qb-target's CheckOptions) before the option's own canInteract. Without QBCore, filters are skipped.
 local function makeCanInteract(option)
-    local hasFilter = option.job or option.excludejob or option.jobType or option.excludejobType
-        or option.gang or option.excludegang or option.item or option.citizenid
+    local hasFilter = option.job
+        or option.excludejob
+        or option.jobType
+        or option.excludejobType
+        or option.gang
+        or option.excludegang
+        or option.item
+        or option.citizenid
 
     if hasFilter and not coreAvailable then
-        Kora.logging.warn('compat.qb_filter_without_core', 'Option sets a job/gang/item/jobType filter but kora_core is not running; the option will be shown to everyone unless it supplies its own canInteract', { option = tostring(option.label) })
+        Kora.logging.warn(
+            'compat.qb_filter_without_core',
+            'Option sets a job/gang/item/jobType filter but kora_core is not running; the option will be shown to everyone unless it supplies its own canInteract',
+            { option = tostring(option.label) }
+        )
     end
 
     return function(entity, distance, data)
         if coreAvailable then
-            if option.job and not jobCheck(option.job) then return false end
-            if option.excludejob and jobCheck(option.excludejob) then return false end
-            if option.jobType and not jobTypeCheck(option.jobType) then return false end
-            if option.excludejobType and jobTypeCheck(option.excludejobType) then return false end
-            if option.gang and not gangCheck(option.gang) then return false end
-            if option.excludegang and gangCheck(option.excludegang) then return false end
-            if option.item then
-                local ok, has = pcall(function() return exports.kora_inventory:HasItem(option.item) end)
-                if not (ok and has) then return false end
+            if option.job and not jobCheck(option.job) then
+                return false
             end
-            if option.citizenid and not citizenCheck(option.citizenid) then return false end
+            if option.excludejob and jobCheck(option.excludejob) then
+                return false
+            end
+            if option.jobType and not jobTypeCheck(option.jobType) then
+                return false
+            end
+            if option.excludejobType and jobTypeCheck(option.excludejobType) then
+                return false
+            end
+            if option.gang and not gangCheck(option.gang) then
+                return false
+            end
+            if option.excludegang and gangCheck(option.excludegang) then
+                return false
+            end
+            if option.item then
+                local ok, has = pcall(function()
+                    return exports.kora_inventory:HasItem(option.item)
+                end)
+                if not (ok and has) then
+                    return false
+                end
+            end
+            if option.citizenid and not citizenCheck(option.citizenid) then
+                return false
+            end
         end
         if isCallable(option.canInteract) then
             -- Current qb-target passes this exact three-argument tuple and hides
@@ -160,16 +212,26 @@ local function translateOptions(options)
     local translated = {}
 
     local ordered = {}
-    for _, option in pairs(options) do ordered[#ordered + 1] = option end
+    for _, option in pairs(options) do
+        ordered[#ordered + 1] = option
+    end
     table.sort(ordered, function(a, b)
-        if a.num and b.num then return a.num < b.num end
-        if a.num then return true end
-        if b.num then return false end
+        if a.num and b.num then
+            return a.num < b.num
+        end
+        if a.num then
+            return true
+        end
+        if b.num then
+            return false
+        end
         return tostring(a.label) < tostring(b.label)
     end)
 
     for i, option in ipairs(ordered) do
-        if option.required_item and not option.item then option.item = option.required_item end
+        if option.required_item and not option.item then
+            option.item = option.required_item
+        end
         translated[i] = {
             label = option.label,
             icon = option.icon,
@@ -187,15 +249,21 @@ local function translateOptions(options)
 end
 
 local function toArray(value)
-    if type(value) == 'table' then return value end
+    if type(value) == 'table' then
+        return value
+    end
     return { value }
 end
 
 local function labelSet(labels)
-    if labels == nil then return nil end
+    if labels == nil then
+        return nil
+    end
     if type(labels) == 'table' then
         local set = {}
-        for _, label in pairs(labels) do set[label] = true end
+        for _, label in pairs(labels) do
+            set[label] = true
+        end
         return set
     end
     return { [labels] = true }
@@ -207,13 +275,20 @@ end
 -- view and uses Target._replaceOptions for exact remove/update behavior.
 local legacyRecords = {}
 local legacyIndex = {
-    entity = {}, model = {}, bone = {}, globalType = {}, globalPlayer = {},
+    entity = {},
+    model = {},
+    bone = {},
+    globalType = {},
+    globalPlayer = {},
 }
 
 local function indexKey(kind, key)
     local index = legacyIndex[kind]
     local set = index[key]
-    if not set then set = {}; index[key] = set end
+    if not set then
+        set = {}
+        index[key] = set
+    end
     return set
 end
 
@@ -222,13 +297,17 @@ local function unindexRecord(record)
     local set = index and index[record.key]
     if set then
         set[record.id] = nil
-        if next(set) == nil then index[record.key] = nil end
+        if next(set) == nil then
+            index[record.key] = nil
+        end
     end
     legacyRecords[record.id] = nil
 end
 
 local function destroyRecord(record)
-    if not record then return end
+    if not record then
+        return
+    end
     unindexRecord(record)
     Target.destroyRegistration(record.id)
 end
@@ -236,7 +315,9 @@ end
 local function optionsMap(options, defaultDistance)
     local map = {}
     for _, option in pairs(options or {}) do
-        if option.required_item and not option.item then option.item = option.required_item end
+        if option.required_item and not option.item then
+            option.item = option.required_item
+        end
         if not option.distance or (defaultDistance and option.distance > defaultDistance) then
             option.distance = defaultDistance or Config.target.defaultOptionDistance
         end
@@ -250,16 +331,26 @@ local function legacyDistance(value)
 end
 
 local function refreshRecord(record)
-    if not Target.registrations[record.id] then unindexRecord(record); return false end
-    if next(record.options) == nil then destroyRecord(record); return false end
+    if not Target.registrations[record.id] then
+        unindexRecord(record)
+        return false
+    end
+    if next(record.options) == nil then
+        destroyRecord(record)
+        return false
+    end
     return Target._replaceOptions(record.id, translateOptions(record.options), record.distance)
 end
 
 local function removeIndexed(kind, key, labels)
     local set = legacyIndex[kind][key]
-    if not set then return false end
+    if not set then
+        return false
+    end
     local ids = {}
-    for id in pairs(set) do ids[#ids + 1] = id end
+    for id in pairs(set) do
+        ids[#ids + 1] = id
+    end
     local wanted, removed = labelSet(labels), false
     for _, id in ipairs(ids) do
         local record = legacyRecords[id]
@@ -269,7 +360,10 @@ local function removeIndexed(kind, key, labels)
                 removed = true
             else
                 for label in pairs(wanted) do
-                    if record.options[label] ~= nil then record.options[label] = nil; removed = true end
+                    if record.options[label] ~= nil then
+                        record.options[label] = nil
+                        removed = true
+                    end
                 end
                 refreshRecord(record)
             end
@@ -281,9 +375,15 @@ end
 local function addIndexed(kind, key, id, options, distance)
     local mapped = optionsMap(options, distance)
     -- Upstream's label map overwrites an earlier option with the same label.
-    for label in pairs(mapped) do removeIndexed(kind, key, label) end
+    for label in pairs(mapped) do
+        removeIndexed(kind, key, label)
+    end
     local record = {
-        id = id, kind = kind, key = key, options = mapped, distance = distance,
+        id = id,
+        kind = kind,
+        key = key,
+        options = mapped,
+        distance = distance,
         owner = GetInvokingResource() or GetCurrentResourceName(),
     }
     legacyRecords[id] = record
@@ -293,16 +393,22 @@ end
 
 local function getIndexed(kind, key, label)
     local set = legacyIndex[kind][key]
-    if not set then return nil end
+    if not set then
+        return nil
+    end
     for id in pairs(set) do
         local record = legacyRecords[id]
-        if record and record.options[label] then return record.options[label] end
+        if record and record.options[label] then
+            return record.options[label]
+        end
     end
 end
 
 local function updateIndexed(kind, key, label, data)
     local set = legacyIndex[kind][key]
-    if not set then return false end
+    if not set then
+        return false
+    end
     local fallback
     for id in pairs(set) do
         local record = legacyRecords[id]
@@ -317,7 +423,9 @@ local function updateIndexed(kind, key, label, data)
     end
     -- Upstream setters are direct map assignments and therefore also add a
     -- previously absent label when the target entry already exists.
-    if not fallback then return false end
+    if not fallback then
+        return false
+    end
     fallback.options[label] = data
     refreshRecord(fallback)
     return true
@@ -348,19 +456,31 @@ local function legacyZone(name, kind, ids, targetOptions, fields)
     zone.owner = GetInvokingResource() or GetCurrentResourceName()
     zone.destroyed = false
     function zone:isPointInside(point)
-        if self.destroyed then return false end
+        if self.destroyed then
+            return false
+        end
         for _, id in ipairs(self.ids) do
             local registration = Target.registrations[id]
-            if registration and registration.zoneHandle.contains(point) then return true end
+            if registration and registration.zoneHandle.contains(point) then
+                return true
+            end
         end
         return false
     end
-    zone.contains = function(point) return zone:isPointInside(point) end
+    zone.contains = function(point)
+        return zone:isPointInside(point)
+    end
     function zone:destroy()
-        if self.destroyed then return end
+        if self.destroyed then
+            return
+        end
         self.destroyed = true
-        if zonesByName[self.name] == self then zonesByName[self.name] = nil end
-        for _, id in ipairs(self.ids) do Target.destroyRegistration(id) end
+        if zonesByName[self.name] == self then
+            zonesByName[self.name] = nil
+        end
+        for _, id in ipairs(self.ids) do
+            Target.destroyRegistration(id)
+        end
     end
     zonesByName[name] = zone
     return zone
@@ -371,20 +491,47 @@ end
 -- of their public methods) while attaching kora_target registration lifecycle.
 -- The plain-Lua smoke harness has no PolyZone globals and exercises the exact
 -- standalone predicates below instead.
-local function trackPolyZoneObject(name, kind, zone, targetOptions, distance, spriteCoords, drawSprite, bounds, targetEntity)
-    local id = Target._addCustomZone(function(point) return zone:isPointInside(point) end,
-        translateOptions(optionsMap(targetOptions.options, distance)), distance, spriteCoords, drawSprite, bounds, targetEntity)
+local function trackPolyZoneObject(
+    name,
+    kind,
+    zone,
+    targetOptions,
+    distance,
+    spriteCoords,
+    drawSprite,
+    bounds,
+    targetEntity
+)
+    local id = Target._addCustomZone(
+        function(point)
+            return zone:isPointInside(point)
+        end,
+        translateOptions(optionsMap(targetOptions.options, distance)),
+        distance,
+        spriteCoords,
+        drawSprite,
+        bounds,
+        targetEntity
+    )
     local shapeDestroy = zone.destroy
     zone.name, zone.kind, zone.ids = name, kind, { id }
     zone.targetoptions = targetOptions
     zone.owner = GetInvokingResource() or GetCurrentResourceName()
     zone._kora_targetDestroyed = false
     zone.destroy = function(self)
-        if self._kora_targetDestroyed then return end
+        if self._kora_targetDestroyed then
+            return
+        end
         self._kora_targetDestroyed = true
-        if zonesByName[self.name] == self then zonesByName[self.name] = nil end
-        if Target.registrations[id] then Target.destroyRegistration(id) end
-        if isCallable(shapeDestroy) then shapeDestroy(self) end
+        if zonesByName[self.name] == self then
+            zonesByName[self.name] = nil
+        end
+        if Target.registrations[id] then
+            Target.destroyRegistration(id)
+        end
+        if isCallable(shapeDestroy) then
+            shapeDestroy(self)
+        end
     end
     zonesByName[name] = zone
     return zone
@@ -400,7 +547,9 @@ end
 -- bound is not derived and the zone stays in the unindexed scan --
 -- slower, never wrong. See Target._zoneBounds in client/state.lua.
 local function legacyBoxBounds(center, length, width, boxOpts)
-    if boxOpts.scale or boxOpts.offset then return nil end
+    if boxOpts.scale or boxOpts.offset then
+        return nil
+    end
     -- A heading rotates the rectangle in place, so the circumradius of its
     -- half-extents encloses it at ANY heading without needing to know one.
     local halfLength, halfWidth = length / 2, width / 2
@@ -412,7 +561,9 @@ end
 local function legacyCircleBounds(center, radius, boxOpts)
     -- PolyZone's CircleZone is an infinite vertical cylinder unless useZ.
     local minZ, maxZ
-    if boxOpts.useZ == true then minZ, maxZ = center.z - radius, center.z + radius end
+    if boxOpts.useZ == true then
+        minZ, maxZ = center.z - radius, center.z + radius
+    end
 
     return Target._zoneBounds(center.x, center.y, radius, radius, minZ, maxZ)
 end
@@ -421,15 +572,31 @@ local function legacyPolyBounds(points, boxOpts)
     local minX, maxX, minY, maxY = math.huge, -math.huge, math.huge, -math.huge
     for i = 1, #points do
         local point = points[i]
-        if point.x < minX then minX = point.x end
-        if point.x > maxX then maxX = point.x end
-        if point.y < minY then minY = point.y end
-        if point.y > maxY then maxY = point.y end
+        if point.x < minX then
+            minX = point.x
+        end
+        if point.x > maxX then
+            maxX = point.x
+        end
+        if point.y < minY then
+            minY = point.y
+        end
+        if point.y > maxY then
+            maxY = point.y
+        end
     end
-    if minX > maxX then return nil end
+    if minX > maxX then
+        return nil
+    end
 
-    return Target._zoneBounds((minX + maxX) / 2, (minY + maxY) / 2,
-        (maxX - minX) / 2, (maxY - minY) / 2, boxOpts.minZ, boxOpts.maxZ)
+    return Target._zoneBounds(
+        (minX + maxX) / 2,
+        (minY + maxY) / 2,
+        (maxX - minX) / 2,
+        (maxY - minY) / 2,
+        boxOpts.minZ,
+        boxOpts.maxZ
+    )
 end
 
 local function comboChildBounds(zone)
@@ -449,8 +616,12 @@ local function boxScaleOffset(boxOpts)
     local offset = boxOpts.offset or { 0.0, 0.0, 0.0 }
     assert(#scale == 3 or #scale == 6, 'BoxZone scale must contain 3 or 6 values')
     assert(#offset == 3 or #offset == 6, 'BoxZone offset must contain 3 or 6 values')
-    if #scale == 3 then scale = { scale[1], scale[1], scale[2], scale[2], scale[3], scale[3] } end
-    if #offset == 3 then offset = { offset[1], offset[1], offset[2], offset[2], offset[3], offset[3] } end
+    if #scale == 3 then
+        scale = { scale[1], scale[1], scale[2], scale[2], scale[3], scale[3] }
+    end
+    if #offset == 3 then
+        offset = { offset[1], offset[1], offset[2], offset[2], offset[3], offset[3] }
+    end
     return scale, offset
 end
 
@@ -476,8 +647,12 @@ local function makeBoxZone(coords, length, width, boxOpts, targetOptions)
             local centerZ = minZ + halfZ
             minZ, maxZ = centerZ - halfZ * scale[6], centerZ + halfZ * scale[5]
         end
-        if minZ ~= nil then minZ = minZ - offset[6] end
-        if maxZ ~= nil then maxZ = maxZ + offset[5] end
+        if minZ ~= nil then
+            minZ = minZ - offset[6]
+        end
+        if maxZ ~= nil then
+            maxZ = maxZ + offset[5]
+        end
         -- The predicate below tests the SCALED/OFFSET local rectangle, so its
         -- broad-phase bound has to come from those same numbers rather than
         -- from the caller's width/length. Asymmetric scale/offset can push the
@@ -486,14 +661,22 @@ local function makeBoxZone(coords, length, width, boxOpts, targetOptions)
         -- every heading. See Target._zoneBounds in client/state.lua.
         local reachX, reachY = math.max(-minX, maxX), math.max(-minY, maxY)
         local extent = math.sqrt(reachX * reachX + reachY * reachY)
-        return Target._addCustomZone(function(point)
-            local dx, dy = point.x - coords.x, point.y - coords.y
-            local localX = dx * cosR + dy * sinR
-            local localY = -dx * sinR + dy * cosR
-            if localX < minX or localX > maxX or localY < minY or localY > maxY then return false end
-            return (minZ == nil or point.z >= minZ) and (maxZ == nil or point.z <= maxZ)
-        end, translateOptions(mapped), distance, coords, boxOpts.drawSprite,
-        Target._zoneBounds(coords.x, coords.y, extent, extent, minZ, maxZ))
+        return Target._addCustomZone(
+            function(point)
+                local dx, dy = point.x - coords.x, point.y - coords.y
+                local localX = dx * cosR + dy * sinR
+                local localY = -dx * sinR + dy * cosR
+                if localX < minX or localX > maxX or localY < minY or localY > maxY then
+                    return false
+                end
+                return (minZ == nil or point.z >= minZ) and (maxZ == nil or point.z <= maxZ)
+            end,
+            translateOptions(mapped),
+            distance,
+            coords,
+            boxOpts.drawSprite,
+            Target._zoneBounds(coords.x, coords.y, extent, extent, minZ, maxZ)
+        )
     end
 
     local minZ = boxOpts.minZ or -2000.0
@@ -532,11 +715,17 @@ local function makeCircleZone(coords, radius, boxOpts, targetOptions)
     end
 
     local radiusSq = radius * radius
-    return Target._addCustomZone(function(point)
-        local dx, dy = point.x - coords.x, point.y - coords.y
-        return dx * dx + dy * dy < radiusSq
-    end, translateOptions(mapped), distance, coords, boxOpts.drawSprite,
-    Target._zoneBounds(coords.x, coords.y, radius, radius))
+    return Target._addCustomZone(
+        function(point)
+            local dx, dy = point.x - coords.x, point.y - coords.y
+            return dx * dx + dy * dy < radiusSq
+        end,
+        translateOptions(mapped),
+        distance,
+        coords,
+        boxOpts.drawSprite,
+        Target._zoneBounds(coords.x, coords.y, radius, radius)
+    )
 end
 
 local function makePolyZone(points, boxOpts, targetOptions)
@@ -568,65 +757,105 @@ local function makePolyZone(points, boxOpts, targetOptions)
 end
 
 local function AddBoxZone(name, coords, length, width, boxOpts, targetOptions)
-    if zonesByName[name] then RemoveZone(name) end
+    if zonesByName[name] then
+        RemoveZone(name)
+    end
     targetOptions = targetOptions or {}
     boxOpts = boxOpts or {}
     if BoxZone and isCallable(BoxZone.Create) then
         local centerType = type(coords)
-        local center = (centerType == 'table' or centerType == 'vector4')
-            and vector3(coords.x, coords.y, coords.z) or coords
+        local center = (centerType == 'table' or centerType == 'vector4') and vector3(coords.x, coords.y, coords.z)
+            or coords
         local distance = legacyDistance(targetOptions.distance)
         targetOptions.distance = distance
-        return trackPolyZoneObject(name, 'box', BoxZone:Create(center, length, width, boxOpts),
-            targetOptions, distance, center, boxOpts.drawSprite,
-            legacyBoxBounds(center, length, width, boxOpts))
+        return trackPolyZoneObject(
+            name,
+            'box',
+            BoxZone:Create(center, length, width, boxOpts),
+            targetOptions,
+            distance,
+            center,
+            boxOpts.drawSprite,
+            legacyBoxBounds(center, length, width, boxOpts)
+        )
     end
     local id = makeBoxZone(coords, length, width, boxOpts, targetOptions)
     return legacyZone(name, 'box', { id }, targetOptions, {
-        center = coords, length = length, width = width, minZ = boxOpts.minZ, maxZ = boxOpts.maxZ,
-        heading = boxOpts.heading or 0.0, isBoxZone = true,
+        center = coords,
+        length = length,
+        width = width,
+        minZ = boxOpts.minZ,
+        maxZ = boxOpts.maxZ,
+        heading = boxOpts.heading or 0.0,
+        isBoxZone = true,
     })
 end
 
 local function AddCircleZone(name, coords, radius, boxOpts, targetOptions)
-    if zonesByName[name] then RemoveZone(name) end
+    if zonesByName[name] then
+        RemoveZone(name)
+    end
     targetOptions = targetOptions or {}
     boxOpts = boxOpts or {}
     if CircleZone and isCallable(CircleZone.Create) then
         local centerType = type(coords)
-        local center = (centerType == 'table' or centerType == 'vector4')
-            and vector3(coords.x, coords.y, coords.z) or coords
+        local center = (centerType == 'table' or centerType == 'vector4') and vector3(coords.x, coords.y, coords.z)
+            or coords
         local distance = legacyDistance(targetOptions.distance)
         targetOptions.distance = distance
-        return trackPolyZoneObject(name, 'circle', CircleZone:Create(center, radius, boxOpts),
-            targetOptions, distance, center, boxOpts.drawSprite,
-            legacyCircleBounds(center, radius, boxOpts))
+        return trackPolyZoneObject(
+            name,
+            'circle',
+            CircleZone:Create(center, radius, boxOpts),
+            targetOptions,
+            distance,
+            center,
+            boxOpts.drawSprite,
+            legacyCircleBounds(center, radius, boxOpts)
+        )
     end
     local id = makeCircleZone(coords, radius, boxOpts, targetOptions)
     return legacyZone(name, 'circle', { id }, targetOptions, {
-        center = coords, radius = radius, useZ = boxOpts.useZ == true, isCircleZone = true,
+        center = coords,
+        radius = radius,
+        useZ = boxOpts.useZ == true,
+        isCircleZone = true,
     })
 end
 
 local function AddPolyZone(name, points, boxOpts, targetOptions)
-    if zonesByName[name] then RemoveZone(name) end
+    if zonesByName[name] then
+        RemoveZone(name)
+    end
     targetOptions = targetOptions or {}
     boxOpts = boxOpts or {}
     if PolyZone and isCallable(PolyZone.Create) then
         local converted = {}
-        for i = 1, #points do converted[i] = vector2(points[i].x, points[i].y) end
+        for i = 1, #points do
+            converted[i] = vector2(points[i].x, points[i].y)
+        end
         local distance = legacyDistance(targetOptions.distance)
         targetOptions.distance = distance
         local zone = PolyZone:Create(converted, boxOpts)
-        local anchorZ = boxOpts.minZ and boxOpts.maxZ and (boxOpts.minZ + boxOpts.maxZ) / 2
-            or points[1].z or 0.0
+        local anchorZ = boxOpts.minZ and boxOpts.maxZ and (boxOpts.minZ + boxOpts.maxZ) / 2 or points[1].z or 0.0
         local spriteCoords = { x = zone.center.x, y = zone.center.y, z = anchorZ }
-        return trackPolyZoneObject(name, 'poly', zone, targetOptions, distance, spriteCoords, boxOpts.drawSprite,
-            legacyPolyBounds(points, boxOpts))
+        return trackPolyZoneObject(
+            name,
+            'poly',
+            zone,
+            targetOptions,
+            distance,
+            spriteCoords,
+            boxOpts.drawSprite,
+            legacyPolyBounds(points, boxOpts)
+        )
     end
     local id = makePolyZone(points, boxOpts, targetOptions)
     return legacyZone(name, 'poly', { id }, targetOptions, {
-        points = points, minZ = boxOpts.minZ, maxZ = boxOpts.maxZ, isPolyZone = true,
+        points = points,
+        minZ = boxOpts.minZ,
+        maxZ = boxOpts.maxZ,
+        isPolyZone = true,
     })
 end
 
@@ -637,7 +866,9 @@ local function AddComboZone(zones, options, targetOptions)
     assert(type(zones) == 'table', 'AddComboZone requires an array of zone definitions.')
     options = options or {}
     local name = assert(options.name, 'AddComboZone options.name is required.')
-    if zonesByName[name] then RemoveZone(name) end
+    if zonesByName[name] then
+        RemoveZone(name)
+    end
     targetOptions = targetOptions or {}
     local distance = legacyDistance(targetOptions.distance)
     targetOptions.distance = distance
@@ -646,8 +877,9 @@ local function AddComboZone(zones, options, targetOptions)
         local mapped = optionsMap(targetOptions.options, distance)
         local ids = {}
         for i, zone in ipairs(zones) do
-            ids[i] = Target._addCustomZone(function(point) return zone:isPointInside(point) end,
-                translateOptions(mapped), distance, nil, false, comboChildBounds(zone))
+            ids[i] = Target._addCustomZone(function(point)
+                return zone:isPointInside(point)
+            end, translateOptions(mapped), distance, nil, false, comboChildBounds(zone))
         end
 
         local shapeDestroy = combo.destroy
@@ -656,13 +888,21 @@ local function AddComboZone(zones, options, targetOptions)
         combo.owner = GetInvokingResource() or GetCurrentResourceName()
         combo._kora_targetDestroyed = false
         combo.destroy = function(self)
-            if self._kora_targetDestroyed then return end
-            self._kora_targetDestroyed = true
-            if zonesByName[self.name] == self then zonesByName[self.name] = nil end
-            for _, id in ipairs(ids) do
-                if Target.registrations[id] then Target.destroyRegistration(id) end
+            if self._kora_targetDestroyed then
+                return
             end
-            if isCallable(shapeDestroy) then shapeDestroy(self) end
+            self._kora_targetDestroyed = true
+            if zonesByName[self.name] == self then
+                zonesByName[self.name] = nil
+            end
+            for _, id in ipairs(ids) do
+                if Target.registrations[id] then
+                    Target.destroyRegistration(id)
+                end
+            end
+            if isCallable(shapeDestroy) then
+                shapeDestroy(self)
+            end
         end
         zonesByName[name] = combo
         return combo
@@ -673,9 +913,13 @@ local function AddComboZone(zones, options, targetOptions)
     for i, zone in ipairs(zones) do
         local contains
         if isCallable(zone.isPointInside) then
-            contains = function(point) return zone:isPointInside(point) end
+            contains = function(point)
+                return zone:isPointInside(point)
+            end
         elseif isCallable(zone.contains) then
-            contains = function(point) return zone.contains(point) end
+            contains = function(point)
+                return zone.contains(point)
+            end
         else
             error(('AddComboZone zones[%d] must expose isPointInside/contains.'):format(i))
         end
@@ -691,13 +935,24 @@ end
 local function AddEntityZone(name, entity, boxOpts, targetOptions)
     boxOpts = boxOpts or {}
     targetOptions = targetOptions or {}
-    if zonesByName[name] then RemoveZone(name) end
+    if zonesByName[name] then
+        RemoveZone(name)
+    end
     assert(DoesEntityExist(entity), 'Entity does not exist')
     local distance = legacyDistance(targetOptions.distance)
     targetOptions.distance = distance
     if EntityZone and isCallable(EntityZone.Create) then
-        return trackPolyZoneObject(name, 'entity', EntityZone:Create(entity, boxOpts),
-            targetOptions, distance, nil, false, nil, entity)
+        return trackPolyZoneObject(
+            name,
+            'entity',
+            EntityZone:Create(entity, boxOpts),
+            targetOptions,
+            distance,
+            nil,
+            false,
+            nil,
+            entity
+        )
     end
     local mapped = optionsMap(targetOptions.options, distance)
 
@@ -706,8 +961,12 @@ local function AddEntityZone(name, entity, boxOpts, targetOptions)
     local offset = boxOpts.offset or { 0.0, 0.0, 0.0 }
     assert(#scale == 3 or #scale == 6, 'EntityZone scale must contain 3 or 6 values')
     assert(#offset == 3 or #offset == 6, 'EntityZone offset must contain 3 or 6 values')
-    if #scale == 3 then scale = { scale[1], scale[1], scale[2], scale[2], scale[3], scale[3] } end
-    if #offset == 3 then offset = { offset[1], offset[1], offset[2], offset[2], offset[3], offset[3] } end
+    if #scale == 3 then
+        scale = { scale[1], scale[1], scale[2], scale[2], scale[3], scale[3] }
+    end
+    if #offset == 3 then
+        offset = { offset[1], offset[1], offset[2], offset[2], offset[3], offset[3] }
+    end
 
     local halfX = (maximum.x - minimum.x) / 2
     local halfY = (maximum.y - minimum.y) / 2
@@ -736,19 +995,26 @@ local function AddEntityZone(name, entity, boxOpts, targetOptions)
     end
 
     local contains = function(point)
-        if not DoesEntityExist(entity) then return false end
+        if not DoesEntityExist(entity) then
+            return false
+        end
         local localPoint = GetOffsetFromEntityGivenWorldCoords(entity, point.x, point.y, point.z)
         if localPoint.x < minX or localPoint.x > maxX or localPoint.y < minY or localPoint.y > maxY then
             return false
         end
-        if boxOpts.useZ ~= true then return true end
+        if boxOpts.useZ ~= true then
+            return true
+        end
         local worldMinZ, worldMaxZ = entityZBounds()
         return point.z >= worldMinZ and point.z <= worldMaxZ
     end
-    local id = Target._addCustomZone(contains, translateOptions(mapped), distance,
-        GetEntityCoords(entity), false, nil, entity)
+    local id =
+        Target._addCustomZone(contains, translateOptions(mapped), distance, GetEntityCoords(entity), false, nil, entity)
     return legacyZone(name, 'entity', { id }, targetOptions, {
-        entity = entity, dimensions = { minimum, maximum }, useZ = boxOpts.useZ == true, isEntityZone = true,
+        entity = entity,
+        dimensions = { minimum, maximum },
+        useZ = boxOpts.useZ == true,
+        isEntityZone = true,
     })
 end
 
@@ -799,8 +1065,7 @@ local function addGlobal(entityType)
         local distance = legacyDistance(targetOptions.distance)
         local mapped = optionsMap(targetOptions.options, distance)
         local id = Target.addGlobalType(entityType, translateOptions(mapped), distance)
-        addIndexed(entityType == 'player' and 'globalPlayer' or 'globalType', entityType, id, mapped,
-            distance)
+        addIndexed(entityType == 'player' and 'globalPlayer' or 'globalType', entityType, id, mapped, distance)
         return id
     end
 end
@@ -815,7 +1080,9 @@ local AddGlobalPlayer = addGlobal('player')
 local function RemoveTargetEntity(entities, labels)
     local removed = false
     for _, entity in pairs(toArray(entities)) do
-        if removeIndexed('entity', entityKey(entity), labels) then removed = true end
+        if removeIndexed('entity', entityKey(entity), labels) then
+            removed = true
+        end
     end
     return removed
 end
@@ -823,7 +1090,9 @@ end
 local function RemoveTargetModel(models, labels)
     local removed = false
     for _, model in pairs(toArray(models)) do
-        if removeIndexed('model', modelKey(model), labels) then removed = true end
+        if removeIndexed('model', modelKey(model), labels) then
+            removed = true
+        end
     end
     return removed
 end
@@ -834,13 +1103,19 @@ end
 -- single one, so this removes every id in that array together.
 RemoveZone = function(name)
     local descriptor = zonesByName[name]
-    if not descriptor then return false end
+    if not descriptor then
+        return false
+    end
     local removedAny = false
     for _, id in ipairs(descriptor.ids) do
-        if Target.registrations[id] then removedAny = true end
+        if Target.registrations[id] then
+            removedAny = true
+        end
     end
     descriptor:destroy()
-    if zonesByName[name] == descriptor then zonesByName[name] = nil end
+    if zonesByName[name] == descriptor then
+        zonesByName[name] = nil
+    end
     return removedAny
 end
 
@@ -862,7 +1137,9 @@ local RemoveGlobalPlayer = removeGlobal('player')
 local function RemoveTargetBone(bones, labels)
     local removed = false
     for _, bone in pairs(toArray(bones)) do
-        if removeIndexed('bone', bone, labels) then removed = true end
+        if removeIndexed('bone', bone, labels) then
+            removed = true
+        end
     end
     return removed
 end
@@ -879,15 +1156,23 @@ local spawnedPedRecords = {}
 local nextSpawnedPedConfig = 0
 
 local function applyPedConfig(ped, data)
-    if data.freeze then FreezeEntityPosition(ped, true) end
-    if data.invincible then SetEntityInvincible(ped, true) end
-    if data.blockevents then SetBlockingOfNonTemporaryEvents(ped, true) end
+    if data.freeze then
+        FreezeEntityPosition(ped, true)
+    end
+    if data.invincible then
+        SetEntityInvincible(ped, true)
+    end
+    if data.blockevents then
+        SetBlockingOfNonTemporaryEvents(ped, true)
+    end
 
     if data.animDict and data.anim then
         local loaded, err = Kora.stream.loadAnimDict(data.animDict, function(dict)
             TaskPlayAnim(ped, dict, data.anim, 8.0, 0, -1, data.flag or 1, 0, false, false, false)
         end)
-        if not loaded then error(('SpawnPed animation failed: %s'):format(err), 2) end
+        if not loaded then
+            error(('SpawnPed animation failed: %s'):format(err), 2)
+        end
     end
 
     if data.scenario then
@@ -900,7 +1185,9 @@ local function applyPedConfig(ped, data)
         assert(type(relations.groupname) == 'string', 'SpawnPed pedrelations.groupname must be a string.')
 
         local groupHash = joaat(relations.groupname)
-        if not DoesRelationshipGroupExist(groupHash) then AddRelationshipGroup(relations.groupname) end
+        if not DoesRelationshipGroupExist(groupHash) then
+            AddRelationshipGroup(relations.groupname)
+        end
         SetPedRelationshipGroupHash(ped, groupHash)
 
         if relations.toplayer then
@@ -912,7 +1199,9 @@ local function applyPedConfig(ped, data)
     end
 
     if data.weapon then
-        if type(data.weapon.name) == 'string' then data.weapon.name = joaat(data.weapon.name) end
+        if type(data.weapon.name) == 'string' then
+            data.weapon.name = joaat(data.weapon.name)
+        end
         if IsWeaponValid(data.weapon.name) then
             SetCanPedEquipWeapon(ped, data.weapon.name, true)
             GiveWeaponToPed(ped, data.weapon.name, data.weapon.ammo, data.weapon.hidden or false, true)
@@ -933,11 +1222,17 @@ local function applyPedConfig(ped, data)
 end
 
 local function removePedTarget(ped, data, registrationId)
-    if not registrationId then return end
+    if not registrationId then
+        return
+    end
     -- Our own id: tear it down directly, whichever resource context this runs in.
     for _, id in ipairs(type(registrationId) == 'table' and registrationId or { registrationId }) do
         local record = legacyRecords[id]
-        if record then destroyRecord(record) else Target.destroyRegistration(id) end
+        if record then
+            destroyRecord(record)
+        else
+            Target.destroyRegistration(id)
+        end
     end
 end
 
@@ -955,8 +1250,12 @@ local function spawnOnePed(data, owner, configIndex)
         -- be created by their owning server resource under strict lockdown.
         ped = CreatePed(0, loadedModel, data.coords.x, data.coords.y, z, data.coords.w or 0.0, false, true)
     end)
-    if not model then error(('SpawnPed model failed: %s'):format(err), 2) end
-    if not ped or ped == 0 then error('SpawnPed failed to create the configured ped.', 2) end
+    if not model then
+        error(('SpawnPed model failed: %s'):format(err), 2)
+    end
+    if not ped or ped == 0 then
+        error('SpawnPed failed to create the configured ped.', 2)
+    end
     data.model = model
 
     local ok, targetRegistrationId = pcall(applyPedConfig, ped, data)
@@ -1003,14 +1302,20 @@ end
 spawnPendingPeds = function()
     local pending = {}
     for configIndex, data in pairs(spawnedPedConfigs) do
-        if not data.currentpednumber or data.currentpednumber == 0 then pending[#pending + 1] = configIndex end
+        if not data.currentpednumber or data.currentpednumber == 0 then
+            pending[#pending + 1] = configIndex
+        end
     end
     table.sort(pending)
     for _, configIndex in ipairs(pending) do
         local data = spawnedPedConfigs[configIndex]
         local ok, err = pcall(spawnOnePed, data, spawnedPedOwners[configIndex], configIndex)
         if not ok then
-            Kora.logging.error('compat.spawn_ped_failed', 'Pending SpawnPed config failed', { configIndex = configIndex, error = tostring(err) })
+            Kora.logging.error(
+                'compat.spawn_ped_failed',
+                'Pending SpawnPed config failed',
+                { configIndex = configIndex, error = tostring(err) }
+            )
         end
     end
 end
@@ -1023,7 +1328,9 @@ local function SpawnPed(data)
     -- Match qb-target's distinction between one string-keyed ped config and
     -- an array/map of numeric-keyed ped configs.
     if type(value) == 'table' and type(key) ~= 'string' then
-        for _, pedConfig in pairs(data) do addSpawnedPedConfig(pedConfig, owner) end
+        for _, pedConfig in pairs(data) do
+            addSpawnedPedConfig(pedConfig, owner)
+        end
     else
         addSpawnedPedConfig(data, owner)
     end
@@ -1031,7 +1338,9 @@ end
 
 local function removeSpawnedPedEntity(ped)
     local record = spawnedPedRecords[ped]
-    if record then removePedTarget(ped, record.data, record.targetRegistrationId) end
+    if record then
+        removePedTarget(ped, record.data, record.targetRegistrationId)
+    end
 
     DeletePed(ped)
     if record then
@@ -1060,9 +1369,13 @@ AddEventHandler('onClientResourceStop', function(resource)
     local removeAll = resource == GetCurrentResourceName()
     local peds = {}
     for ped, record in pairs(spawnedPedRecords) do
-        if removeAll or record.owner == resource then peds[#peds + 1] = ped end
+        if removeAll or record.owner == resource then
+            peds[#peds + 1] = ped
+        end
     end
-    for _, ped in ipairs(peds) do removeSpawnedPedEntity(ped) end
+    for _, ped in ipairs(peds) do
+        removeSpawnedPedEntity(ped)
+    end
 
     for configIndex, owner in pairs(spawnedPedOwners) do
         if removeAll or owner == resource then
@@ -1077,13 +1390,19 @@ AddEventHandler('onClientResourceStop', function(resource)
             records[#records + 1] = record
         end
     end
-    for _, record in ipairs(records) do destroyRecord(record) end
+    for _, record in ipairs(records) do
+        destroyRecord(record)
+    end
 
     local zoneNames = {}
     for name, zone in pairs(zonesByName) do
-        if removeAll or zone.owner == resource then zoneNames[#zoneNames + 1] = name end
+        if removeAll or zone.owner == resource then
+            zoneNames[#zoneNames + 1] = name
+        end
     end
-    for _, name in ipairs(zoneNames) do RemoveZone(name) end
+    for _, name in ipairs(zoneNames) do
+        RemoveZone(name)
+    end
 end)
 
 -- Upstream returns coords, distance, entity, entityType. kora_lib's raycast
@@ -1093,14 +1412,18 @@ local function RaycastCamera(flag, playerCoords)
     local ped = PlayerPedId and PlayerPedId() or 0
     playerCoords = playerCoords or GetEntityCoords(ped)
     -- No hit: upstream returns a zero vector rather than nil.
-    if not coords then coords = vector3 and vector3(0.0, 0.0, 0.0) or { x = 0.0, y = 0.0, z = 0.0 } end
+    if not coords then
+        coords = vector3 and vector3(0.0, 0.0, 0.0) or { x = 0.0, y = 0.0, z = 0.0 }
+    end
     local dx, dy, dz = coords.x - playerCoords.x, coords.y - playerCoords.y, coords.z - playerCoords.z
     local distance = math.sqrt(dx * dx + dy * dy + dz * dz)
     if flag == 30 and entityHit and entityHit ~= 0 and HasEntityClearLosToEntity then
         entityHit = HasEntityClearLosToEntity(entityHit, ped, 7) and entityHit or nil
     end
     local entityType = entityHit and entityHit ~= 0 and GetEntityType(entityHit) or 0
-    if entityType == 0 and entityHit and entityHit ~= 0 and pcall(GetEntityModel, entityHit) then entityType = 3 end
+    if entityType == 0 and entityHit and entityHit ~= 0 and pcall(GetEntityModel, entityHit) then
+        entityType = 3
+    end
     return coords, distance, entityHit, entityType
 end
 
@@ -1108,21 +1431,28 @@ local DisableNUI
 
 local function AllowTargeting(state)
     Target.setEnabled(state)
-    if not state and Target._cancelCurrentTargeting then Target._cancelCurrentTargeting() end
+    if not state and Target._cancelCurrentTargeting then
+        Target._cancelCurrentTargeting()
+    end
 end
 
 -- Upstream DisableTarget(true) closes only the active target session. Its
 -- persistent allowTarget gate is controlled separately by AllowTargeting.
 local function DisableTarget(state)
-    if not state then return end
+    if not state then
+        return
+    end
     DisableNUI()
     Wait(100)
-    if Target._cancelCurrentTargeting then Target._cancelCurrentTargeting() end
+    if Target._cancelCurrentTargeting then
+        Target._cancelCurrentTargeting()
+    end
     Target.success = false
     SendNUIMessage({ response = 'closeTarget' })
 end
 
-local GLOBAL_TYPE_NAMES = { [1] = 'ped', [2] = 'vehicle', [3] = 'object', ped = 'ped', vehicle = 'vehicle', object = 'object' }
+local GLOBAL_TYPE_NAMES =
+    { [1] = 'ped', [2] = 'vehicle', [3] = 'object', ped = 'ped', vehicle = 'vehicle', object = 'object' }
 
 local function AddGlobalType(entityType, targetOptions)
     local name = assert(GLOBAL_TYPE_NAMES[entityType], 'AddGlobalType type must be 1, 2, 3, ped, vehicle, or object')
@@ -1138,22 +1468,41 @@ local function GetGlobalTypeData(entityType, label)
     return GLOBAL_TYPE_NAMES[entityType] and getIndexed('globalType', GLOBAL_TYPE_NAMES[entityType], label) or nil
 end
 
-local function GetZoneData(name) return zonesByName[name] end
-local function GetTargetBoneData(bone, label) return getIndexed('bone', bone, label) end
-local function GetTargetEntityData(entity, label) return getIndexed('entity', entityKey(entity), label) end
-local function GetTargetModelData(model, label) return getIndexed('model', modelKey(model), label) end
-local function GetGlobalPedData(label) return getIndexed('globalType', 'ped', label) end
-local function GetGlobalVehicleData(label) return getIndexed('globalType', 'vehicle', label) end
-local function GetGlobalObjectData(label) return getIndexed('globalType', 'object', label) end
-local function GetGlobalPlayerData(label) return getIndexed('globalPlayer', 'player', label) end
+local function GetZoneData(name)
+    return zonesByName[name]
+end
+local function GetTargetBoneData(bone, label)
+    return getIndexed('bone', bone, label)
+end
+local function GetTargetEntityData(entity, label)
+    return getIndexed('entity', entityKey(entity), label)
+end
+local function GetTargetModelData(model, label)
+    return getIndexed('model', modelKey(model), label)
+end
+local function GetGlobalPedData(label)
+    return getIndexed('globalType', 'ped', label)
+end
+local function GetGlobalVehicleData(label)
+    return getIndexed('globalType', 'vehicle', label)
+end
+local function GetGlobalObjectData(label)
+    return getIndexed('globalType', 'object', label)
+end
+local function GetGlobalPlayerData(label)
+    return getIndexed('globalPlayer', 'player', label)
+end
 
 local function UpdateGlobalTypeData(entityType, label, data)
-    return GLOBAL_TYPE_NAMES[entityType] and updateIndexed('globalType', GLOBAL_TYPE_NAMES[entityType], label, data) or false
+    return GLOBAL_TYPE_NAMES[entityType] and updateIndexed('globalType', GLOBAL_TYPE_NAMES[entityType], label, data)
+        or false
 end
 
 local function UpdateZoneData(name, data)
     local descriptor = zonesByName[name]
-    if not descriptor then return false end
+    if not descriptor then
+        return false
+    end
     data.distance = legacyDistance(data.distance)
     descriptor.targetoptions = data
     local mapped = optionsMap(data.options, data.distance)
@@ -1163,17 +1512,27 @@ local function UpdateZoneData(name, data)
     return true
 end
 
-local function UpdateTargetBoneData(bone, label, data) return updateIndexed('bone', bone, label, data) end
+local function UpdateTargetBoneData(bone, label, data)
+    return updateIndexed('bone', bone, label, data)
+end
 local function UpdateTargetEntityData(entity, label, data)
     return updateIndexed('entity', entityKey(entity), label, data)
 end
 local function UpdateTargetModelData(model, label, data)
     return updateIndexed('model', modelKey(model), label, data)
 end
-local function UpdateGlobalPedData(label, data) return updateIndexed('globalType', 'ped', label, data) end
-local function UpdateGlobalVehicleData(label, data) return updateIndexed('globalType', 'vehicle', label, data) end
-local function UpdateGlobalObjectData(label, data) return updateIndexed('globalType', 'object', label, data) end
-local function UpdateGlobalPlayerData(label, data) return updateIndexed('globalPlayer', 'player', label, data) end
+local function UpdateGlobalPedData(label, data)
+    return updateIndexed('globalType', 'ped', label, data)
+end
+local function UpdateGlobalVehicleData(label, data)
+    return updateIndexed('globalType', 'vehicle', label, data)
+end
+local function UpdateGlobalObjectData(label, data)
+    return updateIndexed('globalType', 'object', label, data)
+end
+local function UpdateGlobalPlayerData(label, data)
+    return updateIndexed('globalPlayer', 'player', label, data)
+end
 
 local legacyHasFocus = false
 
@@ -1185,12 +1544,18 @@ end
 
 -- Lets client/loop.lua's stuck-target recovery drop focus this file granted.
 Target._releaseLegacyFocus = function()
-    if legacyHasFocus then DisableNUI() end
+    if legacyHasFocus then
+        DisableNUI()
+    end
 end
-Target._legacyFocused = function() return legacyHasFocus end
+Target._legacyFocused = function()
+    return legacyHasFocus
+end
 
 local function EnableNUI(options)
-    if not Target.active or legacyHasFocus then return end
+    if not Target.active or legacyHasFocus then
+        return
+    end
     SetCursorLocation(0.5, 0.5)
     SetNuiFocus(true, true)
     SetNuiFocusKeepInput(true)
@@ -1207,7 +1572,9 @@ end
 
 local function DrawOutlineEntity(entity, enabled)
     local outline = Config.target.legacyOutline or {}
-    if not outline.enabled or IsEntityAPed(entity) then return end
+    if not outline.enabled or IsEntityAPed(entity) then
+        return
+    end
     SetEntityDrawOutline(entity, enabled)
     local colour = outline.colour or { 255, 255, 255, 255 }
     SetEntityDrawOutlineColor(colour[1], colour[2], colour[3], colour[4])
@@ -1226,7 +1593,9 @@ local function CheckBones(coords, entity, bones)
             end
         end
     end
-    if closestBone == -1 then return false end
+    if closestBone == -1 then
+        return false
+    end
     return closestBone, closestPos, closestName
 end
 
@@ -1234,10 +1603,16 @@ local function CheckEntity(_flag, datatable, _entity, _distance)
     return type(datatable) == 'table' and next(datatable) ~= nil
 end
 
-local function IsTargetActive() return Target.active == true end
-local function IsTargetSuccess() return Target.success == true end
+local function IsTargetActive()
+    return Target.active == true
+end
+local function IsTargetSuccess()
+    return Target.success == true
+end
 
-local function GetPeds() return spawnedPedConfigs end
+local function GetPeds()
+    return spawnedPedConfigs
+end
 
 local function UpdatePedsData(index, data)
     spawnedPedConfigs[index] = data
@@ -1246,15 +1621,21 @@ end
 
 deleteSpawnedPeds = function()
     local peds = {}
-    for ped in pairs(spawnedPedRecords) do peds[#peds + 1] = ped end
-    for _, ped in ipairs(peds) do removeSpawnedPedEntity(ped) end
+    for ped in pairs(spawnedPedRecords) do
+        peds[#peds + 1] = ped
+    end
+    for _, ped in ipairs(peds) do
+        removeSpawnedPedEntity(ped)
+    end
     return true
 end
 local DeletePeds = deleteSpawnedPeds
 
 CreateThread(function()
     local state = LocalPlayer and LocalPlayer.state
-    if state and state.isLoggedIn then spawnPendingPeds() end
+    if state and state.isLoggedIn then
+        spawnPendingPeds()
+    end
 end)
 
 for exportName, func in pairs({

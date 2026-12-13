@@ -43,7 +43,9 @@ local function resetRuntimeState()
     lastResolveAt, lastResolveRevision = 0, nil
     lastCamX, lastCamY, lastCamZ, lastCamPitch, lastCamYaw = nil, nil, nil, nil, nil
     lastPedX, lastPedY, lastPedZ = nil, nil, nil
-    if syncTargetHud then syncTargetHud(false) end
+    if syncTargetHud then
+        syncTargetHud(false)
+    end
 end
 
 -- The candidate list is captured when Alt is released. It must remain valid
@@ -62,14 +64,18 @@ if Kora.cache and Kora.cache.onChange then
         local vehicle = Kora.cache.vehicle()
         cachedPed, cachedInVehicle, cachedVehicle = Kora.cache.ped(), vehicle and true or false, vehicle or nil
     end)
-    Kora.cache.onChange('ped', function(ped) cachedPed = ped end)
+    Kora.cache.onChange('ped', function(ped)
+        cachedPed = ped
+    end)
     Kora.cache.onChange('vehicle', function(vehicle)
         cachedInVehicle, cachedVehicle = vehicle and true or false, vehicle or nil
         -- Getting into a vehicle (driver or passenger) ends targeting and closes any open
         -- menu, unless only allowInVehicle options are in play.
         if cachedInVehicle and (holding or menuOpen) and vehicleBlocked() then
             if releaseOnVehicleEntry() then
-                if Target._forceRelease then Target._forceRelease() end
+                if Target._forceRelease then
+                    Target._forceRelease()
+                end
             elseif holding and not menuOpen then
                 -- Keep holding, but drop candidates resolved on foot so the next pass re-filters them.
                 resetRuntimeState()
@@ -79,7 +85,9 @@ if Kora.cache and Kora.cache.onChange then
 end
 
 local function localPed()
-    if cachedPed and cachedPed ~= 0 then return cachedPed end
+    if cachedPed and cachedPed ~= 0 then
+        return cachedPed
+    end
     return PlayerPedId()
 end
 
@@ -92,7 +100,9 @@ end
 -- An option's own allowInVehicle wins; otherwise the registration's (zone-level) value applies.
 local function allowsInVehicle(registration, option)
     local flag = option and option.allowInVehicle
-    if flag == nil then flag = registration and registration.allowInVehicle end
+    if flag == nil then
+        flag = registration and registration.allowInVehicle
+    end
     return flag == true
 end
 
@@ -101,7 +111,9 @@ end
 local vehicleOptionsRevision, vehicleOptionsFound = nil, false
 local function vehicleOptionsExist()
     local revision = Target.registrationRevision or 0
-    if vehicleOptionsRevision == revision then return vehicleOptionsFound end
+    if vehicleOptionsRevision == revision then
+        return vehicleOptionsFound
+    end
     vehicleOptionsRevision, vehicleOptionsFound = revision, false
     for _, registration in pairs(Target.registrations) do
         for _, option in ipairs(registration.options or {}) do
@@ -120,10 +132,14 @@ local function targetingBlocked()
 end
 
 releaseOnVehicleEntry = function()
-    if not vehicleBlocked() then return false end
+    if not vehicleBlocked() then
+        return false
+    end
     if menuOpen then
         for _, candidate in ipairs(menuCandidates or {}) do
-            if not allowsInVehicle(candidate.registration, candidate.option) then return true end
+            if not allowsInVehicle(candidate.registration, candidate.option) then
+                return true
+            end
         end
         return false
     end
@@ -138,12 +154,22 @@ end
 -- vaulting, i.e. anywhere its position must stay under the game's physics.
 -- Seated in a vehicle never counts: the vehicle owns the movement there.
 local function pedAirborne(ped)
-    if cachedInVehicle then return false end
+    if cachedInVehicle then
+        return false
+    end
     ped = ped or localPed()
-    if not ped or ped == 0 then return false end
-    if nativeTrue(IsPedFalling(ped)) or nativeTrue(IsPedJumping(ped)) or nativeTrue(IsPedRagdoll(ped))
-        or nativeTrue(IsPedInParachuteFreeFall(ped)) or nativeTrue(IsPedClimbing(ped))
-        or nativeTrue(IsPedVaulting(ped)) or nativeTrue(IsEntityInAir(ped)) then
+    if not ped or ped == 0 then
+        return false
+    end
+    if
+        nativeTrue(IsPedFalling(ped))
+        or nativeTrue(IsPedJumping(ped))
+        or nativeTrue(IsPedRagdoll(ped))
+        or nativeTrue(IsPedInParachuteFreeFall(ped))
+        or nativeTrue(IsPedClimbing(ped))
+        or nativeTrue(IsPedVaulting(ped))
+        or nativeTrue(IsEntityInAir(ped))
+    then
         return true
     end
     return (tonumber(GetPedParachuteState(ped)) or -1) > 0
@@ -159,7 +185,9 @@ end
 local MENU_MOVEMENT_MODES = { freeze = true, close = true, allow = true }
 local function menuMovementMode()
     local mode = Config.target.menuMovement
-    if MENU_MOVEMENT_MODES[mode] then return mode end
+    if MENU_MOVEMENT_MODES[mode] then
+        return mode
+    end
     return Config.target.freezeOnMenu and 'freeze' or 'allow'
 end
 
@@ -183,13 +211,19 @@ end
 
 local function pauseSuppressWindow()
     local ms = tonumber(Config.target.pauseSuppressMs) or 250
-    if ms < 0 then return 0 end
-    if ms > 2000 then return 2000 end
+    if ms < 0 then
+        return 0
+    end
+    if ms > 2000 then
+        return 2000
+    end
     return ms
 end
 
 local function suppressPauseFrame(forceClose)
-    for _, control in ipairs(PAUSE_CONTROLS) do DisableControlAction(0, control, true) end
+    for _, control in ipairs(PAUSE_CONTROLS) do
+        DisableControlAction(0, control, true)
+    end
     if forceClose and IsPauseMenuActive() then
         SetPauseMenuActive(false)
         SetFrontendActive(false)
@@ -199,11 +233,17 @@ end
 -- Starts (or extends) the short post-close suppression window. It always ends,
 -- so the pause menu is never blocked permanently.
 local function startPauseSuppression()
-    if not pauseSuppressEnabled() then return end
+    if not pauseSuppressEnabled() then
+        return
+    end
     local window = pauseSuppressWindow()
-    if window <= 0 then return end
+    if window <= 0 then
+        return
+    end
     pauseSuppressUntil = GetGameTimer() + window
-    if pauseSuppressRunning then return end
+    if pauseSuppressRunning then
+        return
+    end
     pauseSuppressRunning = true
     CreateThread(function()
         while GetGameTimer() < pauseSuppressUntil do
@@ -215,9 +255,13 @@ local function startPauseSuppression()
 end
 
 local function menuMovementPressed()
-    if math.abs(GetControlNormal(0, 30)) > 0.1 or math.abs(GetControlNormal(0, 31)) > 0.1 then return true end
+    if math.abs(GetControlNormal(0, 30)) > 0.1 or math.abs(GetControlNormal(0, 31)) > 0.1 then
+        return true
+    end
     for _, control in ipairs(MENU_MOVE_CONTROLS) do
-        if IsControlPressed(0, control) then return true end
+        if IsControlPressed(0, control) then
+            return true
+        end
     end
     return false
 end
@@ -227,12 +271,18 @@ end
 -- down). Movement already held when the menu opened does not count until it is
 -- released and pressed again, so releasing Alt mid-stride does not dismiss it.
 local function menuInputFrame(mode, state)
-    if pauseSuppressEnabled() then suppressPauseFrame(false) end
+    if pauseSuppressEnabled() then
+        suppressPauseFrame(false)
+    end
     if mode == 'freeze' then
-        for _, control in ipairs(MENU_MOVE_CONTROLS) do DisableControlAction(0, control, true) end
+        for _, control in ipairs(MENU_MOVE_CONTROLS) do
+            DisableControlAction(0, control, true)
+        end
     end
     if Config.target.lockCameraOnMenu then
-        for _, control in ipairs(MENU_LOOK_CONTROLS) do DisableControlAction(0, control, true) end
+        for _, control in ipairs(MENU_LOOK_CONTROLS) do
+            DisableControlAction(0, control, true)
+        end
     end
     if mode == 'close' then
         local moving = menuMovementPressed()
@@ -245,19 +295,29 @@ end
 
 local function closeTargetMenu()
     local wasOpen = menuOpen
-    if menuOpen then Kora.interact.close() end
+    if menuOpen then
+        Kora.interact.close()
+    end
     menuOpen = false
     menuCandidates = nil
-    if wasOpen then startPauseSuppression() end
-    if menuHintShown then ClearAllHelpMessages() end
+    if wasOpen then
+        startPauseSuppression()
+    end
+    if menuHintShown then
+        ClearAllHelpMessages()
+    end
     menuHintShown = false
 end
 
 -- Close an open menu (and any legacy qb-target cursor focus) if this resource stops.
 AddEventHandler('onResourceStop', function(resource)
-    if resource ~= GetCurrentResourceName() then return end
+    if resource ~= GetCurrentResourceName() then
+        return
+    end
     closeTargetMenu()
-    if Target._releaseLegacyFocus then pcall(Target._releaseLegacyFocus) end
+    if Target._releaseLegacyFocus then
+        pcall(Target._releaseLegacyFocus)
+    end
 end)
 
 -- Internal compatibility hook for qb-target's DisableTarget(true). That
@@ -279,11 +339,17 @@ end
 local downedCache, downedCheckedAt = false, -math.huge
 
 local function readDowned()
-    local ok, data = pcall(function() return exports.kora_core:getPlayerData() end)
-    local metadata = ok and type(data) == "table" and data.metadata or nil
-    if type(metadata) == "table" and (metadata.isdead == true or metadata.inlaststand == true) then return true end
+    local ok, data = pcall(function()
+        return exports.kora_core:getPlayerData()
+    end)
+    local metadata = ok and type(data) == 'table' and data.metadata or nil
+    if type(metadata) == 'table' and (metadata.isdead == true or metadata.inlaststand == true) then
+        return true
+    end
     local state = LocalPlayer and LocalPlayer.state
-    if state and (state.isDead == true or state.inLastStand == true or state.isDowned == true) then return true end
+    if state and (state.isDead == true or state.inLastStand == true or state.isDowned == true) then
+        return true
+    end
     return Kora.cache ~= nil and Kora.cache.isDead ~= nil and Kora.cache.isDead() == true
 end
 
@@ -292,7 +358,9 @@ end
 ---@param fresh boolean|nil skip the poll cache (used right before an action fires)
 ---@return boolean
 function Target.isDowned(fresh)
-    if Config.target.disableWhileDead == false then return false end
+    if Config.target.disableWhileDead == false then
+        return false
+    end
     local now = GetGameTimer()
     if fresh or now - downedCheckedAt >= (tonumber(Config.target.downedPollMs) or 250) then
         downedCheckedAt = now
@@ -310,13 +378,23 @@ local busyCache, busyCheckedAt = false, -math.huge
 local function readBusy()
     local state = LocalPlayer and LocalPlayer.state
     local bag = Config.target.uiBlockBag
-    if bag == nil then bag = 'koraUiBlocked' end
-    if state and type(bag) == 'string' and bag ~= '' and state[bag] == true then return true end
-    if Config.target.blockWhileBusy == false then return false end
-    if state and state.koraCuffed == true then return true end
+    if bag == nil then
+        bag = 'koraUiBlocked'
+    end
+    if state and type(bag) == 'string' and bag ~= '' and state[bag] == true then
+        return true
+    end
+    if Config.target.blockWhileBusy == false then
+        return false
+    end
+    if state and state.koraCuffed == true then
+        return true
+    end
     if Kora.progressbar and Kora.progressbar.isActive then
         local ok, active = pcall(Kora.progressbar.isActive)
-        if ok and active == true then return true end
+        if ok and active == true then
+            return true
+        end
     end
     return false
 end
@@ -335,13 +413,17 @@ end
 
 local function allowedWhileDown()
     local list = Config.target.allowWhileDead
-    return type(list) == "table" and list or {}
+    return type(list) == 'table' and list or {}
 end
 
 local function optionAllowedWhileDown(option)
-    if not option or option.name == nil then return false end
+    if not option or option.name == nil then
+        return false
+    end
     for _, name in ipairs(allowedWhileDown()) do
-        if name == option.name then return true end
+        if name == option.name then
+            return true
+        end
     end
     return false
 end
@@ -349,48 +431,81 @@ end
 local function classifyEntity(entity)
     -- GetEntityType is 0 for a handle that no longer resolves; treating it as an object would let it reach GetEntityModel and fault.
     local ok, entityType = pcall(GetEntityType, entity)
-    if not ok or entityType == 0 then return nil end
+    if not ok or entityType == 0 then
+        return nil
+    end
     if entityType == 1 then
         local playerOk, isPlayer = pcall(IsPedAPlayer, entity)
-        if not playerOk then return nil end
+        if not playerOk then
+            return nil
+        end
         return isPlayer and 'player' or 'ped'
     end
-    if entityType == 2 then return 'vehicle' end
-    if entityType == 3 then return 'object' end
+    if entityType == 2 then
+        return 'vehicle'
+    end
+    if entityType == 3 then
+        return 'object'
+    end
     return nil
 end
 
 local function cachedBoneCoords(entity, boneName, cache)
     local entityBones = cache[entity]
-    if not entityBones then entityBones = {}; cache[entity] = entityBones end
+    if not entityBones then
+        entityBones = {}
+        cache[entity] = entityBones
+    end
     local cached = entityBones[boneName]
-    if cached ~= nil then return cached or nil end
+    if cached ~= nil then
+        return cached or nil
+    end
 
     local indexOk, boneIndex = pcall(GetEntityBoneIndexByName, entity, boneName)
-    if not indexOk then entityBones[boneName] = false; return nil end
-    if boneIndex == -1 then entityBones[boneName] = false; return nil end
+    if not indexOk then
+        entityBones[boneName] = false
+        return nil
+    end
+    if boneIndex == -1 then
+        entityBones[boneName] = false
+        return nil
+    end
     local coordsOk, coords = pcall(GetWorldPositionOfEntityBone, entity, boneIndex)
-    if not coordsOk then entityBones[boneName] = false; return nil end
+    if not coordsOk then
+        entityBones[boneName] = false
+        return nil
+    end
     entityBones[boneName] = coords
     return coords
 end
 
 local function boneMatches(entity, boneNames, anchorCoords, toleranceSq, boneCache)
-    if not boneNames then return true end
-    if not (entity and anchorCoords) then return false end
+    if not boneNames then
+        return true
+    end
+    if not (entity and anchorCoords) then
+        return false
+    end
     for _, boneName in ipairs(boneNames) do
         local boneCoords = cachedBoneCoords(entity, boneName, boneCache)
-        if boneCoords and distanceSq(boneCoords, anchorCoords) <= toleranceSq then return true end
+        if boneCoords and distanceSq(boneCoords, anchorCoords) <= toleranceSq then
+            return true
+        end
     end
     return false
 end
 
 local function addRegistrations(out, seen, set)
-    if not set then return end
+    if not set then
+        return
+    end
     for id in pairs(set) do
         if not seen[id] then
             local registration = Target.registrations[id]
-            if registration then seen[id] = true; out[#out + 1] = registration end
+            if registration then
+                seen[id] = true
+                out[#out + 1] = registration
+            end
         end
     end
 end
@@ -408,10 +523,14 @@ local failedModelEntity, failedModelUntil = nil, 0
 
 local function entityRegistrations(entity)
     local existsOk, exists = pcall(DoesEntityExist, entity)
-    if not existsOk or not exists then return emptyRegistrations end
+    if not existsOk or not exists then
+        return emptyRegistrations
+    end
 
     local entityType = classifyEntity(entity)
-    if not entityType then return emptyRegistrations end
+    if not entityType then
+        return emptyRegistrations
+    end
 
     if entity == failedModelEntity and GetGameTimer() < failedModelUntil then
         return emptyRegistrations
@@ -427,10 +546,12 @@ local function entityRegistrations(entity)
     end
     -- Field-wise compare instead of a formatted key string: no per-tick allocation.
     local revision = Target.registrationRevision or 0
-    if entityRegistrationCache.entity == entity
+    if
+        entityRegistrationCache.entity == entity
         and entityRegistrationCache.model == model
         and entityRegistrationCache.entityType == entityType
-        and entityRegistrationCache.revision == revision then
+        and entityRegistrationCache.revision == revision
+    then
         return entityRegistrationCache.registrations
     end
 
@@ -438,10 +559,14 @@ local function entityRegistrations(entity)
     addRegistrations(registrations, seen, Target.byEntity[entity])
     -- Networked entities keep their registrations across a re-stream (new handle, same network id).
     local netId = next(Target.byNetId) and Target._networkIdOf(entity)
-    if netId then addRegistrations(registrations, seen, Target.byNetId[netId]) end
+    if netId then
+        addRegistrations(registrations, seen, Target.byNetId[netId])
+    end
     addRegistrations(registrations, seen, Target.byModel[model])
     addRegistrations(registrations, seen, Target.byGlobalType[entityType])
-    if next(Target.byGlobalBone) then addRegistrations(registrations, seen, Target.byGlobalBone) end
+    if next(Target.byGlobalBone) then
+        addRegistrations(registrations, seen, Target.byGlobalBone)
+    end
     entityRegistrationCache.entity, entityRegistrationCache.model = entity, model
     entityRegistrationCache.entityType, entityRegistrationCache.revision = entityType, revision
     entityRegistrationCache.registrations = registrations
@@ -454,24 +579,35 @@ end
 ---@param point table Raycast hit coordinates.
 ---@param pedCoords table? Player position; omit to skip filter 1.
 local function zoneRegistrationsAt(point, pedCoords, aimedEntity)
-    if next(Target.byZone) == nil then return emptyRegistrations end
+    if next(Target.byZone) == nil then
+        return emptyRegistrations
+    end
 
     if pedCoords then
         local reach = Target.maxZoneOptionDistance()
-        if distanceSq(pedCoords, point) > reach * reach then return emptyRegistrations end
+        if distanceSq(pedCoords, point) > reach * reach then
+            return emptyRegistrations
+        end
     end
 
     local ids = zoneCandidateIds
-    for i = #ids, 1, -1 do ids[i] = nil end
+    for i = #ids, 1, -1 do
+        ids[i] = nil
+    end
     Target.zonesNear(point, ids)
 
     local registrations = zoneCandidates
-    for i = #registrations, 1, -1 do registrations[i] = nil end
+    for i = #registrations, 1, -1 do
+        registrations[i] = nil
+    end
 
     for i = 1, #ids do
         local registration = Target.registrations[ids[i]]
-        if registration and (not registration.targetEntity or registration.targetEntity == aimedEntity)
-            and registration.zoneHandle.contains(point) then
+        if
+            registration
+            and (not registration.targetEntity or registration.targetEntity == aimedEntity)
+            and registration.zoneHandle.contains(point)
+        then
             registrations[#registrations + 1] = registration
         end
     end
@@ -480,8 +616,12 @@ local function zoneRegistrationsAt(point, pedCoords, aimedEntity)
 end
 
 local function optionAllowed(registration, optionIndex, option, entity, distance, now, anchorCoords)
-    if Target.isDowned() and not optionAllowedWhileDown(option) then return false end
-    if not option.canInteract then return true end
+    if Target.isDowned() and not optionAllowedWhileDown(option) then
+        return false
+    end
+    if not option.canInteract then
+        return true
+    end
 
     -- Successful checks remain uncached by default because third-party
     -- callbacks often read rapidly-changing local state. Failed checks get a
@@ -493,17 +633,30 @@ local function optionAllowed(registration, optionIndex, option, entity, distance
     if successCacheMs > 0 or failureCacheMs > 0 then
         local cached = canInteractCache[option]
         local distanceBucket = math.floor(distance * 10)
-        if cached and cached.registrationId == registration.id and cached.optionIndex == optionIndex
-            and cached.entity == entity and cached.distanceBucket == distanceBucket
-            and now < cached.expiresAt then
+        if
+            cached
+            and cached.registrationId == registration.id
+            and cached.optionIndex == optionIndex
+            and cached.entity == entity
+            and cached.distanceBucket == distanceBucket
+            and now < cached.expiresAt
+        then
             return cached.allowed
         end
     end
 
-    if Config.target.diagnostics then diagnostics.canInteract = diagnostics.canInteract + 1 end
+    if Config.target.diagnostics then
+        diagnostics.canInteract = diagnostics.canInteract + 1
+    end
     local ok, result = pcall(option.canInteract, entity, distance, option.data, anchorCoords)
     local allowed = ok and result ~= false
-    if not ok then Kora.logging.error('option.can_interact_errored', 'canInteract for an option errored', { option = tostring(option.label), error = tostring(result) }) end
+    if not ok then
+        Kora.logging.error(
+            'option.can_interact_errored',
+            'canInteract for an option errored',
+            { option = tostring(option.label), error = tostring(result) }
+        )
+    end
 
     local cacheMs = allowed and successCacheMs or failureCacheMs
     if cacheMs > 0 then
@@ -522,17 +675,33 @@ local function optionAllowed(registration, optionIndex, option, entity, distance
     return allowed
 end
 
-local function appendCandidates(candidates, nearestIndex, registration, entity, anchorCoords,
-    distSq, toleranceSq, now, boneCache)
+local function appendCandidates(
+    candidates,
+    nearestIndex,
+    registration,
+    entity,
+    anchorCoords,
+    distSq,
+    toleranceSq,
+    now,
+    boneCache
+)
     local registrationBones = registration.kind == 'globalBone' and Target.byGlobalBone[registration.id] or nil
     local distance
     local seatedBlocked = vehicleBlocked()
 
     for index, option in ipairs(registration.options) do
-        if Config.target.diagnostics then diagnostics.options = diagnostics.options + 1 end
-        if seatedBlocked and not allowsInVehicle(registration, option) then goto nextOption end
+        if Config.target.diagnostics then
+            diagnostics.options = diagnostics.options + 1
+        end
+        if seatedBlocked and not allowsInVehicle(registration, option) then
+            goto nextOption
+        end
         local maxDistance = option.distance or registration.distance or Config.target.defaultOptionDistance
-        if distSq <= maxDistance * maxDistance and boneMatches(entity, option.bones or registrationBones, anchorCoords, toleranceSq, boneCache) then
+        if
+            distSq <= maxDistance * maxDistance
+            and boneMatches(entity, option.bones or registrationBones, anchorCoords, toleranceSq, boneCache)
+        then
             -- canInteract receives distance for compatibility; pay the sqrt only
             -- after all cheap rejections have passed.
             distance = distance or math.sqrt(distSq)
@@ -546,7 +715,9 @@ local function appendCandidates(candidates, nearestIndex, registration, entity, 
                 candidate.registration, candidate.option, candidate.entity = registration, option, entity
                 candidate.anchorCoords, candidate.distance, candidate.distanceSq = anchorCoords, distance, distSq
                 candidates[candidateIndex] = candidate
-                if not nearestIndex or distSq < candidates[nearestIndex].distanceSq then nearestIndex = candidateIndex end
+                if not nearestIndex or distSq < candidates[nearestIndex].distanceSq then
+                    nearestIndex = candidateIndex
+                end
             end
         end
         ::nextOption::
@@ -555,21 +726,36 @@ local function appendCandidates(candidates, nearestIndex, registration, entity, 
 end
 
 local function resolveCandidates(hit, entity, hitCoords, now, pedCoords)
-    if Config.target.diagnostics then diagnostics.scans = diagnostics.scans + 1 end
+    if Config.target.diagnostics then
+        diagnostics.scans = diagnostics.scans + 1
+    end
     -- Stamped here rather than at the call site so aimIsStatic's staleness cap
     -- is anchored to the resolve that actually happened.
     lastResolveAt = now
     -- Bone cache is per-pass but the table is reused; clearing beats reallocating.
-    for cachedEntity in pairs(boneCache) do boneCache[cachedEntity] = nil end
+    for cachedEntity in pairs(boneCache) do
+        boneCache[cachedEntity] = nil
+    end
     pedCoords = pedCoords or GetEntityCoords(PlayerPedId())
     local candidates, oldCount, nearestIndex = currentCandidates, #currentCandidates, nil
-    for i = 1, oldCount do candidates[i] = nil end
+    for i = 1, oldCount do
+        candidates[i] = nil
+    end
     local hitDistanceSq = hitCoords and distanceSq(pedCoords, hitCoords) or 0.0
     local toleranceSq = Config.target.boneTolerance * Config.target.boneTolerance
     if hit and entity and entity ~= 0 then
         for _, registration in ipairs(entityRegistrations(entity)) do
-            nearestIndex = appendCandidates(candidates, nearestIndex, registration, entity, hitCoords,
-                hitDistanceSq, toleranceSq, now, boneCache)
+            nearestIndex = appendCandidates(
+                candidates,
+                nearestIndex,
+                registration,
+                entity,
+                hitCoords,
+                hitDistanceSq,
+                toleranceSq,
+                now,
+                boneCache
+            )
         end
     end
     if hit and hitCoords then
@@ -577,12 +763,23 @@ local function resolveCandidates(hit, entity, hitCoords, now, pedCoords)
             -- qb-target passes the raycast entity through zone canInteract /
             -- action payloads as well; it may be nil/0 when the zone point is
             -- world geometry.
-            nearestIndex = appendCandidates(candidates, nearestIndex, registration,
-                entity and entity ~= 0 and entity or nil, hitCoords, hitDistanceSq, toleranceSq, now, boneCache)
+            nearestIndex = appendCandidates(
+                candidates,
+                nearestIndex,
+                registration,
+                entity and entity ~= 0 and entity or nil,
+                hitCoords,
+                hitDistanceSq,
+                toleranceSq,
+                now,
+                boneCache
+            )
         end
     end
     -- Keep the closest candidate first without sorting every option.
-    if nearestIndex and nearestIndex ~= 1 then candidates[1], candidates[nearestIndex] = candidates[nearestIndex], candidates[1] end
+    if nearestIndex and nearestIndex ~= 1 then
+        candidates[1], candidates[nearestIndex] = candidates[nearestIndex], candidates[1]
+    end
     return candidates
 end
 
@@ -612,16 +809,24 @@ local function raycastTarget(snapshot, now, forceEntityProbe)
     now = now or GetGameTimer()
     local broadProbe = Kora.raycast.start(snapshot.cam, snapshot.destination, 511, snapshot.ignore or snapshot.ped)
     local hit, hitCoords, entity = Kora.raycast.await(broadProbe)
-    if entity and entity ~= 0 then return hit, hitCoords, entity end
+    if entity and entity ~= 0 then
+        return hit, hitCoords, entity
+    end
 
     local interval = Config.target.entityProbeInterval or 0
-    if not forceEntityProbe and interval > 0 and now - lastEntityProbeAt < interval then return hit, hitCoords, entity end
+    if not forceEntityProbe and interval > 0 and now - lastEntityProbeAt < interval then
+        return hit, hitCoords, entity
+    end
     lastEntityProbeAt = now
     local entityProbe = Kora.raycast.start(snapshot.cam, snapshot.destination, 26, snapshot.ignore or snapshot.ped)
 
     local entityHit, entityCoords, entityHandle = Kora.raycast.await(entityProbe)
-    if not (entityHit and entityHandle and entityHandle ~= 0) then return hit, hitCoords, entity end
-    if not hit or not hitCoords then return entityHit, entityCoords, entityHandle end
+    if not (entityHit and entityHandle and entityHandle ~= 0) then
+        return hit, hitCoords, entity
+    end
+    if not hit or not hitCoords then
+        return entityHit, entityCoords, entityHandle
+    end
 
     if distanceSq(snapshot.pedCoords, entityCoords) <= distanceSq(snapshot.pedCoords, hitCoords) then
         return entityHit, entityCoords, entityHandle
@@ -633,17 +838,36 @@ end
 local function updateHoveringState(candidates)
     local top = candidates[1]
     Target.success = top ~= nil
-    if not top then Target.hovering = nil; return end
+    if not top then
+        Target.hovering = nil
+        return
+    end
     local previous = Target.hovering
-    if previous and previous.id == top.registration.id and previous.entity == top.entity and previous.option == top.option then return end
-    Target.hovering = { kind = top.registration.kind, id = top.registration.id, entity = top.entity, zoneId = top.registration.kind == 'zone' and top.registration.id or nil, option = top.option, optionCount = #candidates }
+    if
+        previous
+        and previous.id == top.registration.id
+        and previous.entity == top.entity
+        and previous.option == top.option
+    then
+        return
+    end
+    Target.hovering = {
+        kind = top.registration.kind,
+        id = top.registration.id,
+        entity = top.entity,
+        zoneId = top.registration.kind == 'zone' and top.registration.id or nil,
+        option = top.option,
+        optionCount = #candidates,
+    }
 end
 
 -- kora_lib owns the transparent NUI root; this is only a compact snapshot, never focus-taking.
 -- Compared field by field against the last sent snapshot (no formatted key); the label is formatted only on change.
 syncTargetHud = function(active, candidates)
     if not active then
-        if not hudActive then return end
+        if not hudActive then
+            return
+        end
         hudActive, hudRegistrationId, hudEntity, hudOption, hudOptionCount = false, nil, nil, nil, 0
         Kora.nui.send('kora_target:target', { active = false })
         return
@@ -655,8 +879,13 @@ syncTargetHud = function(active, candidates)
     local option = top and top.option or nil
     local optionCount = candidates and #candidates or 0
 
-    if hudActive and hudRegistrationId == registrationId and hudEntity == entity
-        and hudOption == option and hudOptionCount == optionCount then
+    if
+        hudActive
+        and hudRegistrationId == registrationId
+        and hudEntity == entity
+        and hudOption == option
+        and hudOptionCount == optionCount
+    then
         return
     end
 
@@ -665,7 +894,9 @@ syncTargetHud = function(active, candidates)
 
     Kora.nui.send('kora_target:target', {
         active = true,
-        label = top and (optionCount == 1 and option.label or (Target.text('optionCount', '%d options')):format(optionCount)) or nil,
+        label = top and (optionCount == 1 and option.label or (Target.text('optionCount', '%d options')):format(
+            optionCount
+        )) or nil,
         optionCount = optionCount,
     })
 end
@@ -674,18 +905,24 @@ end
 -- Cannot see the world moving under a static crosshair, hence the refresh caps; empty misses use staticMissRefresh.
 ---@return boolean skip True when this tick can reuse the previous resolve.
 local function aimIsStatic(now, snapshot)
-    local hasAimTarget = currentCandidates[1] ~= nil
-        or currentRaycastEntity ~= nil and currentRaycastEntity ~= 0
+    local hasAimTarget = currentCandidates[1] ~= nil or currentRaycastEntity ~= nil and currentRaycastEntity ~= 0
     local staticRefresh = hasAimTarget and Config.target.staticRefresh or Config.target.staticMissRefresh
-    if not staticRefresh or staticRefresh <= 0 then return false end
+    if not staticRefresh or staticRefresh <= 0 then
+        return false
+    end
 
     snapshot = snapshot or aimSnapshot()
     local cam, rot, ped = snapshot.cam, snapshot.rot, snapshot.pedCoords
     local revision = Target.registrationRevision
 
-    local unchanged = lastCamX == cam.x and lastCamY == cam.y and lastCamZ == cam.z
-        and lastCamPitch == rot.x and lastCamYaw == rot.z
-        and lastPedX == ped.x and lastPedY == ped.y and lastPedZ == ped.z
+    local unchanged = lastCamX == cam.x
+        and lastCamY == cam.y
+        and lastCamZ == cam.z
+        and lastCamPitch == rot.x
+        and lastCamYaw == rot.z
+        and lastPedX == ped.x
+        and lastPedY == ped.y
+        and lastPedZ == ped.z
         and lastResolveRevision == revision
 
     lastCamX, lastCamY, lastCamZ = cam.x, cam.y, cam.z
@@ -697,18 +934,28 @@ local function aimIsStatic(now, snapshot)
 end
 
 local function reportDiagnostics(now)
-    if not Config.target.diagnostics or now - diagnostics.lastReport < Config.target.diagnosticsInterval then return end
+    if not Config.target.diagnostics or now - diagnostics.lastReport < Config.target.diagnosticsInterval then
+        return
+    end
     local scans = math.max(diagnostics.scans, 1)
     Kora.logging.info('diagnostics.resolver_report', 'Resolver diagnostics for the last interval', {
-        scans = diagnostics.scans, skippedStatic = diagnostics.skipped, raycasts = diagnostics.raycasts,
-        options = diagnostics.options, canInteractCalls = diagnostics.canInteract, avgResolveMs = diagnostics.elapsed / scans,
+        scans = diagnostics.scans,
+        skippedStatic = diagnostics.skipped,
+        raycasts = diagnostics.raycasts,
+        options = diagnostics.options,
+        canInteractCalls = diagnostics.canInteract,
+        avgResolveMs = diagnostics.elapsed / scans,
     })
     diagnostics = { scans = 0, skipped = 0, raycasts = 0, options = 0, canInteract = 0, elapsed = 0, lastReport = now }
 end
 
 local function resolverWait()
-    if currentCandidates[1] then return Config.target.tickActive end
-    if currentRaycastEntity and currentRaycastEntity ~= 0 then return Config.target.tickAcquire end
+    if currentCandidates[1] then
+        return Config.target.tickActive
+    end
+    if currentRaycastEntity and currentRaycastEntity ~= 0 then
+        return Config.target.tickAcquire
+    end
     return Config.target.tickMiss
 end
 
@@ -722,7 +969,9 @@ end
 -- The aimed point in the entity's own frame, so the menu range check can follow
 -- a moving entity while still measuring to the spot the resolver measured to.
 local function entityAnchorOffset(entity, point)
-    if not (point and point.x) then return nil end
+    if not (point and point.x) then
+        return nil
+    end
     local ok, offset = pcall(GetOffsetFromEntityGivenWorldCoords, entity, point.x, point.y, point.z)
     return ok and offset or nil
 end
@@ -743,7 +992,9 @@ end
 local function candidateInRange(candidate, pedCoords)
     local registration = candidate.registration
     local entity = registration and followsEntity(registration) and candidate.entity or nil
-    if entity and entity ~= 0 and not DoesEntityExist(entity) then return false end
+    if entity and entity ~= 0 and not DoesEntityExist(entity) then
+        return false
+    end
     local anchor = candidate.anchorCoords
     if entity and entity ~= 0 then
         local offset = candidate.anchorOffset
@@ -753,16 +1004,23 @@ local function candidateInRange(candidate, pedCoords)
             anchor = GetEntityCoords(entity)
         end
     end
-    if not anchor then return nil end
-    local maxDistance = (candidate.option.distance or (registration and registration.distance)
-        or Config.target.defaultOptionDistance) + rangeTolerance()
+    if not anchor then
+        return nil
+    end
+    local maxDistance = (
+        candidate.option.distance
+        or (registration and registration.distance)
+        or Config.target.defaultOptionDistance
+    ) + rangeTolerance()
     return distanceSq(pedCoords, anchor) <= maxDistance * maxDistance
 end
 
 local function menuTargetInRange(candidates)
     local pedCoords = GetEntityCoords(localPed())
     for _, candidate in ipairs(candidates) do
-        if candidateInRange(candidate, pedCoords) then return true end
+        if candidateInRange(candidate, pedCoords) then
+            return true
+        end
     end
     return false
 end
@@ -781,10 +1039,14 @@ local function qaMarkOption(candidate)
 end
 
 local function runOption(candidate)
-    if vehicleBlocked() and not allowsInVehicle(candidate.registration, candidate.option) then return end
+    if vehicleBlocked() and not allowsInVehicle(candidate.registration, candidate.option) then
+        return
+    end
     -- The snapshot may be older than the click: an option whose target has since
     -- gone out of reach (or vanished) must not run.
-    if candidateInRange(candidate, GetEntityCoords(localPed())) == false then return end
+    if candidateInRange(candidate, GetEntityCoords(localPed())) == false then
+        return
+    end
     if Target.isDowned(true) and not optionAllowedWhileDown(candidate.option) then
         Target._cancelCurrentTargeting()
         return
@@ -794,7 +1056,9 @@ local function runOption(candidate)
         return
     end
     -- Sole FFT seam: client/fft_hooks.lua (opt-in) observes selections that passed every gate.
-    if Target._fftSelected then Target._fftSelected(candidate) end
+    if Target._fftSelected then
+        Target._fftSelected(candidate)
+    end
     pcall(qaMarkOption, candidate)
     local ok, err
     if candidate.option._onSelectContext then
@@ -802,7 +1066,13 @@ local function runOption(candidate)
     else
         ok, err = pcall(candidate.option.onSelect, candidate.entity, candidate.option.data)
     end
-    if not ok then Kora.logging.error('option.on_select_errored', 'onSelect for an option errored', { option = tostring(candidate.option.label), error = tostring(err) }) end
+    if not ok then
+        Kora.logging.error(
+            'option.on_select_errored',
+            'onSelect for an option errored',
+            { option = tostring(candidate.option.label), error = tostring(err) }
+        )
+    end
 end
 
 ---Resolves the candidates captured at Alt release. One option is immediate;
@@ -813,31 +1083,43 @@ local function selectCandidates(candidates)
         -- The snapshot may predate boarding: keep only the options that opted in.
         local allowed = {}
         for _, candidate in ipairs(candidates) do
-            if allowsInVehicle(candidate.registration, candidate.option) then allowed[#allowed + 1] = candidate end
+            if allowsInVehicle(candidate.registration, candidate.option) then
+                allowed[#allowed + 1] = candidate
+            end
         end
         candidates = allowed
     end
-    if #candidates == 0 then return end
+    if #candidates == 0 then
+        return
+    end
     -- Releasing the key mid-fall or mid-jump neither opens the menu nor runs an option.
-    if closeWhenAirborne() and pedAirborne() then return end
+    if closeWhenAirborne() and pedAirborne() then
+        return
+    end
 
     for _, candidate in ipairs(candidates) do
         local entity = candidate.registration and followsEntity(candidate.registration) and candidate.entity or nil
         candidate.anchorOffset = entity and entity ~= 0 and entityAnchorOffset(entity, candidate.anchorCoords) or nil
     end
-    if #candidates == 1 then return runOption(candidates[1]) end
+    if #candidates == 1 then
+        return runOption(candidates[1])
+    end
 
     local items = {}
     for index, candidate in ipairs(candidates) do
         items[index] = {
             label = candidate.option.label,
             icon = candidate.option.icon,
-            action = function() runOption(candidate) end,
+            action = function()
+                runOption(candidate)
+            end,
         }
     end
 
     menuOpen = Kora.interact.open(items)
-    if not menuOpen then return end
+    if not menuOpen then
+        return
+    end
     menuCandidates = candidates
     startWatchdog()
     local movementMode = menuMovementMode()
@@ -855,17 +1137,27 @@ local function selectCandidates(candidates)
         local nextRangeCheck = 0
         local inputState = { moving = movementMode == 'close' and menuMovementPressed() }
         while Kora.interact.isActive() do
-            if menuInputFrame(movementMode, inputState) then break end
-            if Target.isDowned() and #allowedWhileDown() == 0 then break end
+            if menuInputFrame(movementMode, inputState) then
+                break
+            end
+            if Target.isDowned() and #allowedWhileDown() == 0 then
+                break
+            end
             -- Logout / character select / a disabled eye never leave the option menu open.
-            if not Target.enabled or Target.interactionsLocked() or Target.isBusy() then break end
+            if not Target.enabled or Target.interactionsLocked() or Target.isBusy() then
+                break
+            end
             local now = GetGameTimer()
             if now >= nextRangeCheck then
                 nextRangeCheck = now + Config.target.tickActive
                 -- closeWhenAirborne: leaving the ground closes the menu.
-                if closeWhenAirborne() and pedAirborne() then break end
+                if closeWhenAirborne() and pedAirborne() then
+                    break
+                end
                 if Config.target.closeMenuOutOfRange then
-                    if not menuTargetInRange(candidates) then break end
+                    if not menuTargetInRange(candidates) then
+                        break
+                    end
                 end
             end
             Wait(0)
@@ -884,7 +1176,9 @@ local function forceRelease()
     closeTargetMenu()
     resetRuntimeState()
     Target.active = false
-    if Target._releaseLegacyFocus then Target._releaseLegacyFocus() end
+    if Target._releaseLegacyFocus then
+        Target._releaseLegacyFocus()
+    end
     releaseGuard = true
     pcall(ExecuteCommand, '-' .. Config.target.keybind.command)
     releaseGuard = false
@@ -893,7 +1187,9 @@ Target._forceRelease = forceRelease
 
 local function recoveryConfig()
     local recovery = Config.target.recovery
-    if type(recovery) ~= 'table' or recovery.enabled == false then return nil end
+    if type(recovery) ~= 'table' or recovery.enabled == false then
+        return nil
+    end
     return recovery
 end
 
@@ -912,7 +1208,9 @@ end
 -- Unknown (older builds without the native) counts as focused.
 local function windowFocused()
     local native = IsGameWindowFocused
-    if type(native) ~= 'function' then return true end
+    if type(native) ~= 'function' then
+        return true
+    end
     local ok, focused = pcall(native)
     return not ok or focused ~= false
 end
@@ -929,16 +1227,25 @@ end
 -- That is a real control, unlike the +command hash which is not reliably readable.
 -- Skipped when the key was rebound to something other than Alt.
 local function altFallbackActive(recovery)
-    if recovery.altControlFallback == false then return false end
-    if tostring(Config.target.keybind.defaultKey):upper() ~= 'LMENU' then return false end
-    local ok, bound = pcall(GetControlInstructionalButton, 0, joaat('+' .. Config.target.keybind.command) | 0x80000000, true)
-    if ok and type(bound) == 'string' and bound:sub(1, 2) == 't_' and bound:upper() ~= 't_LMENU' then return false end
+    if recovery.altControlFallback == false then
+        return false
+    end
+    if tostring(Config.target.keybind.defaultKey):upper() ~= 'LMENU' then
+        return false
+    end
+    local ok, bound =
+        pcall(GetControlInstructionalButton, 0, joaat('+' .. Config.target.keybind.command) | 0x80000000, true)
+    if ok and type(bound) == 'string' and bound:sub(1, 2) == 't_' and bound:upper() ~= 't_LMENU' then
+        return false
+    end
     return true
 end
 
 local function anyPressed(controls)
     for _, control in ipairs(controls) do
-        if IsDisabledControlJustPressed(0, control) or IsControlJustPressed(0, control) then return true end
+        if IsDisabledControlJustPressed(0, control) or IsControlJustPressed(0, control) then
+            return true
+        end
     end
     return false
 end
@@ -949,7 +1256,9 @@ end
 -- key reads "up", the selector sits idle too long, or legacy focus is orphaned.
 startWatchdog = function()
     local recovery = recoveryConfig()
-    if not recovery or watchdogRunning then return end
+    if not recovery or watchdogRunning then
+        return
+    end
     watchdogRunning = true
     CreateThread(function()
         local cmd = Config.target.keybind.command
@@ -961,7 +1270,10 @@ startWatchdog = function()
             local now = GetGameTimer()
             if not windowFocused() then
                 noteFocusLoss()
-                if recovery.cancelOnFocusLoss ~= false then forceRelease(); break end
+                if recovery.cancelOnFocusLoss ~= false then
+                    forceRelease()
+                    break
+                end
             end
             if recovery.cancelOnPause ~= false and IsPauseMenuActive() then
                 forceRelease()
@@ -970,7 +1282,10 @@ startWatchdog = function()
             if holding and recovery.cancelControls ~= false then
                 local cancelled = false
                 for _, control in ipairs(CANCEL_CONTROLS) do
-                    if IsDisabledControlJustPressed(0, control) then cancelled = true break end
+                    if IsDisabledControlJustPressed(0, control) then
+                        cancelled = true
+                        break
+                    end
                 end
                 if cancelled then
                     startPauseSuppression()
@@ -998,9 +1313,13 @@ startWatchdog = function()
                 end
             end
             if menuOpen then
-                if not menuWasOpen or anyPressed(MENU_ACTIVITY_CONTROLS) then lastActivity = now end
+                if not menuWasOpen or anyPressed(MENU_ACTIVITY_CONTROLS) then
+                    lastActivity = now
+                end
                 local idle = tonumber(recovery.menuIdleTimeoutMs)
-                if idle == nil then idle = MENU_IDLE_DEFAULT_MS end
+                if idle == nil then
+                    idle = MENU_IDLE_DEFAULT_MS
+                end
                 if idle > 0 and now - lastActivity >= idle then
                     startPauseSuppression()
                     forceRelease()
@@ -1011,7 +1330,10 @@ startWatchdog = function()
             if not holding and not menuOpen then
                 -- Orphaned cursor focus: the session ended but the legacy NUI kept focus.
                 legacySince = legacySince or now
-                if now - legacySince >= 1000 then forceRelease(); break end
+                if now - legacySince >= 1000 then
+                    forceRelease()
+                    break
+                end
             else
                 legacySince = nil
             end
@@ -1031,7 +1353,9 @@ if RegisterNUICallback then
         if recovery and recovery.nuiListener ~= false and sessionActive() then
             if event == 'blur' then
                 noteFocusLoss()
-                if recovery.cancelOnFocusLoss ~= false then forceRelease() end
+                if recovery.cancelOnFocusLoss ~= false then
+                    forceRelease()
+                end
             elseif event == 'cancel' and recovery.cancelControls ~= false then
                 startPauseSuppression()
                 forceRelease()
@@ -1044,8 +1368,12 @@ if RegisterNUICallback then
 end
 
 local function startTargeting()
-    if targetingBlocked() or Target.interactionsLocked() or (Target.isDowned(true) and #allowedWhileDown() == 0)
-        or Target.isBusy(true) then
+    if
+        targetingBlocked()
+        or Target.interactionsLocked()
+        or (Target.isDowned(true) and #allowedWhileDown() == 0)
+        or Target.isBusy(true)
+    then
         holding = false
         Target.active = false
         resetRuntimeState()
@@ -1076,7 +1404,9 @@ local function startTargeting()
                 closeTargetMenu()
             end
             -- Falling, jumping or climbing cancels targeting (hover prompt included).
-            if holding and closeWhenAirborne() and pedAirborne() then forceRelease() end
+            if holding and closeWhenAirborne() and pedAirborne() then
+                forceRelease()
+            end
             if not holding then
                 Target.active = false
                 resetRuntimeState()
@@ -1094,12 +1424,16 @@ local function startTargeting()
                 local snapshot = aimSnapshot()
                 Target.active = true
                 if aimIsStatic(now, snapshot) then
-                    if Config.target.diagnostics then diagnostics.skipped = diagnostics.skipped + 1 end
+                    if Config.target.diagnostics then
+                        diagnostics.skipped = diagnostics.skipped + 1
+                    end
                     reportDiagnostics(now)
                     Wait(resolverWait())
                 else
                     local startedAt = now
-                    if Config.target.diagnostics then diagnostics.raycasts = diagnostics.raycasts + 1 end
+                    if Config.target.diagnostics then
+                        diagnostics.raycasts = diagnostics.raycasts + 1
+                    end
                     local hit, hitCoords, entity = raycastTarget(snapshot, now)
                     currentRaycastEntity = entity
                     currentCandidates = resolveCandidates(hit, entity, hitCoords, now, snapshot.pedCoords)
@@ -1125,8 +1459,12 @@ local targetKeybind = {
     defaultMapper = 'keyboard',
     defaultKey = Config.target.keybind.defaultKey,
     onPressed = function()
-        if targetingBlocked() or Target.interactionsLocked() or (Target.isDowned(true) and #allowedWhileDown() == 0)
-            or Target.isBusy(true) then
+        if
+            targetingBlocked()
+            or Target.interactionsLocked()
+            or (Target.isDowned(true) and #allowedWhileDown() == 0)
+            or Target.isBusy(true)
+        then
             holding = false
             Target.active = false
             resetRuntimeState()
@@ -1149,14 +1487,18 @@ local targetKeybind = {
         end
     end,
     onReleased = function()
-        if releaseGuard then return end
+        if releaseGuard then
+            return
+        end
         if Target.interactionsLocked() then
             holding = false
             Target.active = false
             resetRuntimeState()
             return
         end
-        if Config.target.toggle then return end
+        if Config.target.toggle then
+            return
+        end
         local recovery = recoveryConfig()
         local ignoreMs = recovery and tonumber(recovery.focusReleaseIgnoreMs) or 0
         if ignoreMs > 0 and GetGameTimer() - lastFocusLossAt < ignoreMs then
@@ -1176,15 +1518,21 @@ Kora.keybind.add(targetKeybind)
 -- Stock qb-target names its hold commands +playerTarget/-playerTarget; scripts and keybind
 -- configs that reference them keep working. Registered as plain commands (no key mapping),
 -- so the player's own binding stays on Config.target.keybind.
-RegisterCommand('+playerTarget', function() targetKeybind.onPressed() end, false)
-RegisterCommand('-playerTarget', function() targetKeybind.onReleased() end, false)
+RegisterCommand('+playerTarget', function()
+    targetKeybind.onPressed()
+end, false)
+RegisterCommand('-playerTarget', function()
+    targetKeybind.onReleased()
+end, false)
 
 -- Manual recovery if targeting ever sticks (e.g. after Alt+Tab).
 do
     local recovery = recoveryConfig()
     local name = recovery and recovery.resetCommand
     if type(name) == 'string' and name ~= '' then
-        RegisterCommand(name, function() forceRelease() end, false)
+        RegisterCommand(name, function()
+            forceRelease()
+        end, false)
     end
 end
 
@@ -1201,7 +1549,11 @@ RegisterCommand('kora_target_debug', function(_, args)
     elseif arg == nil then
         enabled = not Target.debugEnabled
     else
-        Kora.logging.warn('debug.unrecognised_argument', "kora_target_debug got an unrecognised argument; use 'on', 'off', or no argument to toggle", { argument = tostring(arg) })
+        Kora.logging.warn(
+            'debug.unrecognised_argument',
+            "kora_target_debug got an unrecognised argument; use 'on', 'off', or no argument to toggle",
+            { argument = tostring(arg) }
+        )
         return
     end
 
@@ -1215,7 +1567,9 @@ AddEventHandler('onClientResourceStop', function(resource)
         holding = false
         closeTargetMenu()
         resetRuntimeState()
-        if Target._releaseLegacyFocus then pcall(Target._releaseLegacyFocus) end
+        if Target._releaseLegacyFocus then
+            pcall(Target._releaseLegacyFocus)
+        end
     end
 end)
 
@@ -1233,32 +1587,70 @@ if Config.target.testMode then
         selectCandidates = selectCandidates,
         menuTargetInRange = menuTargetInRange,
         pedAirborne = pedAirborne,
-        isMenuOpen = function() return menuOpen end,
+        isMenuOpen = function()
+            return menuOpen
+        end,
         closeTargetMenu = closeTargetMenu,
         forceRelease = forceRelease,
-        isHolding = function() return holding end,
-        setHolding = function(value) holding = value end,
+        isHolding = function()
+            return holding
+        end,
+        setHolding = function(value)
+            holding = value
+        end,
         menuMovementMode = menuMovementMode,
-        setInVehicle = function(value) cachedInVehicle = value and true or false end,
+        setInVehicle = function(value)
+            cachedInVehicle = value and true or false
+        end,
         targetingBlocked = targetingBlocked,
         menuInputFrame = menuInputFrame,
         suppressPauseFrame = suppressPauseFrame,
-        pauseSuppressUntil = function() return pauseSuppressUntil end,
-        resetPauseSuppression = function() pauseSuppressUntil, pauseSuppressRunning = 0, false end,
+        pauseSuppressUntil = function()
+            return pauseSuppressUntil
+        end,
+        resetPauseSuppression = function()
+            pauseSuppressUntil, pauseSuppressRunning = 0, false
+        end,
         resolveCandidates = resolveCandidates,
         resolverWait = function(candidates, entity)
             currentCandidates, currentRaycastEntity = candidates, entity
             return resolverWait()
         end,
-        candidateCount = function() return #currentCandidates end,
+        candidateCount = function()
+            return #currentCandidates
+        end,
     }
 end
 
 if Config.target.demo then
-    Target.addGlobalType('ped', {{ label = 'Inspect ped (demo)', icon = 'eye', onSelect = function(entity)
-        Kora.logging.debug('demo.ped_inspected', 'Demo: inspected ped', { entity = entity, model = GetEntityModel(entity) })
-    end }}, 3.0)
-    Target.addGlobalType('vehicle', {{ label = 'Inspect vehicle (demo)', icon = 'car', onSelect = function(entity)
-        Kora.logging.debug('demo.vehicle_inspected', 'Demo: inspected vehicle', { entity = entity })
-    end }}, 3.0)
+    Target.addGlobalType(
+        'ped',
+        {
+            {
+                label = 'Inspect ped (demo)',
+                icon = 'eye',
+                onSelect = function(entity)
+                    Kora.logging.debug(
+                        'demo.ped_inspected',
+                        'Demo: inspected ped',
+                        { entity = entity, model = GetEntityModel(entity) }
+                    )
+                end,
+            },
+        },
+        3.0
+    )
+    Target.addGlobalType(
+        'vehicle',
+        {
+            {
+                label = 'Inspect vehicle (demo)',
+                icon = 'car',
+                onSelect = function(entity)
+                    Kora.logging.debug('demo.vehicle_inspected', 'Demo: inspected vehicle', { entity = entity })
+                end,
+            },
+        },
+        3.0
+    )
 end
