@@ -16,17 +16,17 @@
 
 Target = Target or {}
 
-Target.registrations = {}  -- id -> {id, kind, options, distance, entities?/models?/entityType?/bones?, zoneHandle?}
-Target.byEntity = {}       -- entity -> {[id]=true}
-Target.byNetId = {}        -- netId -> {[id]=true}, networked entity registrations (a local handle changes when the entity re-streams)
-Target.byModel = {}        -- modelHash -> {[id]=true}
-Target.byGlobalType = {}   -- "ped"|"vehicle"|"object"|"player" -> {[id]=true}
-Target.byGlobalBone = {}   -- id -> {boneNames}
-Target.byZone = {}         -- id -> true, every zone-kind registration id (client/loop.lua tests zoneHandle.contains(hitCoords) against each)
+Target.registrations = {} -- id -> {id, kind, options, distance, entities?/models?/entityType?/bones?, zoneHandle?}
+Target.byEntity = {} -- entity -> {[id]=true}
+Target.byNetId = {} -- netId -> {[id]=true}, networked entity registrations (a local handle changes when the entity re-streams)
+Target.byModel = {} -- modelHash -> {[id]=true}
+Target.byGlobalType = {} -- "ped"|"vehicle"|"object"|"player" -> {[id]=true}
+Target.byGlobalBone = {} -- id -> {boneNames}
+Target.byZone = {} -- id -> true, every zone-kind registration id (client/loop.lua tests zoneHandle.contains(hitCoords) against each)
 Target.enabled = true
-Target.hovering = nil      -- maintained by client/loop.lua each tick
-Target.active = false      -- true while the targeting key/toggle is active
-Target.success = false     -- true while at least one candidate is resolved
+Target.hovering = nil -- maintained by client/loop.lua each tick
+Target.active = false -- true while the targeting key/toggle is active
+Target.success = false -- true while at least one candidate is resolved
 -- Tracks only the kora_target_debug command's own on/off state (client/loop.lua)
 -- so its no-arg toggle has something local to flip against -- separate from
 -- Config.target.debug, which stays the creation-time default and is never
@@ -51,8 +51,8 @@ end
 ---@return string
 function Target.text(key, default)
     local text = Config.target.text
-    local value = type(text) == "table" and text[key] or nil
-    return type(value) == "string" and value ~= "" and value or default
+    local value = type(text) == 'table' and text[key] or nil
+    return type(value) == 'string' and value ~= '' and value or default
 end
 
 local function touchRegistrations()
@@ -81,7 +81,7 @@ local function isCoordsLike(x)
     -- toVec3). pcall guards the field reads so a bare number/nil/boolean
     -- fails the check instead of erroring on the index.
     local ok, isNum = pcall(function()
-        return type(x.x) == "number" and type(x.y) == "number" and type(x.z) == "number"
+        return type(x.x) == 'number' and type(x.y) == 'number' and type(x.z) == 'number'
     end)
     return ok and isNum
 end
@@ -110,22 +110,32 @@ local GLOBAL_TYPES = { ped = true, vehicle = true, object = true, player = true 
 ---@param value any
 ---@return table
 local function toArray(value)
-    if value == nil then return {} end
-    if type(value) == "table" then return value end
+    if value == nil then
+        return {}
+    end
+    if type(value) == 'table' then
+        return value
+    end
     return { value }
 end
 
 local function hashModel(model)
-    return type(model) == "string" and joaat(model) or model
+    return type(model) == 'string' and joaat(model) or model
 end
 
 -- Network id of a networked entity handle, or nil for a local entity / bad handle.
 local function networkIdOf(entity)
-    if type(entity) ~= "number" or entity == 0 or type(NetworkGetEntityIsNetworked) ~= "function" then return nil end
+    if type(entity) ~= 'number' or entity == 0 or type(NetworkGetEntityIsNetworked) ~= 'function' then
+        return nil
+    end
     local ok, networked = pcall(NetworkGetEntityIsNetworked, entity)
-    if not ok or not networked then return nil end
+    if not ok or not networked then
+        return nil
+    end
     local idOk, netId = pcall(NetworkGetNetworkIdFromEntity, entity)
-    if not idOk or type(netId) ~= "number" or netId == 0 then return nil end
+    if not idOk or type(netId) ~= 'number' or netId == 0 then
+        return nil
+    end
     return netId
 end
 Target._networkIdOf = networkIdOf
@@ -133,21 +143,31 @@ Target._networkIdOf = networkIdOf
 ---@param options KoraTargetOption[]
 ---@return KoraTargetOption[]
 local function validateOptions(options)
-    assert(type(options) == "table" and #options > 0, "options must be a non-empty array of target options.")
+    assert(type(options) == 'table' and #options > 0, 'options must be a non-empty array of target options.')
 
     for i, option in ipairs(options) do
-        assert(type(option) == "table", ("options[%d] must be a table."):format(i))
-        assert(type(option.label) == "string" and #option.label > 0,
-            ("options[%d].label must be a non-empty string."):format(i))
-        assert(isCallable(option.onSelect), ("options[%d].onSelect must be a function."):format(i))
-        assert(option.canInteract == nil or isCallable(option.canInteract),
-            ("options[%d].canInteract must be a function."):format(i))
-        assert(option.distance == nil or type(option.distance) == "number",
-            ("options[%d].distance must be a number."):format(i))
-        assert(option.bones == nil or type(option.bones) == "table",
-            ("options[%d].bones must be an array of bone names."):format(i))
-        assert(option.allowInVehicle == nil or type(option.allowInVehicle) == "boolean",
-            ("options[%d].allowInVehicle must be a boolean."):format(i))
+        assert(type(option) == 'table', ('options[%d] must be a table.'):format(i))
+        assert(
+            type(option.label) == 'string' and #option.label > 0,
+            ('options[%d].label must be a non-empty string.'):format(i)
+        )
+        assert(isCallable(option.onSelect), ('options[%d].onSelect must be a function.'):format(i))
+        assert(
+            option.canInteract == nil or isCallable(option.canInteract),
+            ('options[%d].canInteract must be a function.'):format(i)
+        )
+        assert(
+            option.distance == nil or type(option.distance) == 'number',
+            ('options[%d].distance must be a number.'):format(i)
+        )
+        assert(
+            option.bones == nil or type(option.bones) == 'table',
+            ('options[%d].bones must be an array of bone names.'):format(i)
+        )
+        assert(
+            option.allowInVehicle == nil or type(option.allowInVehicle) == 'boolean',
+            ('options[%d].allowInVehicle must be a boolean.'):format(i)
+        )
     end
 
     return options
@@ -155,8 +175,10 @@ end
 
 -- Zone-level default for options that do not set allowInVehicle themselves.
 local function zoneAllowInVehicle(zoneOptions)
-    assert(zoneOptions.allowInVehicle == nil or type(zoneOptions.allowInVehicle) == "boolean",
-        "zoneOptions.allowInVehicle must be a boolean.")
+    assert(
+        zoneOptions.allowInVehicle == nil or type(zoneOptions.allowInVehicle) == 'boolean',
+        'zoneOptions.allowInVehicle must be a boolean.'
+    )
     return zoneOptions.allowInVehicle
 end
 
@@ -170,7 +192,9 @@ end
 ---@return boolean updated
 function Target._replaceOptions(id, options, defaultDistance)
     local registration = Target.registrations[id]
-    if not registration then return false end
+    if not registration then
+        return false
+    end
     registration.options = validateOptions(options)
     registration.distance = defaultDistance
     touchRegistrations()
@@ -183,7 +207,9 @@ end
 ---default distance take effect on the very next resolver pass.
 ---@param settings table
 function Target.applyConfig(settings)
-    if type(settings) ~= 'table' then return end
+    if type(settings) ~= 'table' then
+        return
+    end
     Config.target = settings
     touchRegistrations()
 end
@@ -199,13 +225,19 @@ end
 
 local function removeFromIndex(index, key, id)
     local set = index[key]
-    if not set then return end
+    if not set then
+        return
+    end
     set[id] = nil
-    if next(set) == nil then index[key] = nil end
+    if next(set) == nil then
+        index[key] = nil
+    end
 end
 
 local function syncSpriteLoop()
-    if Target._syncSpriteLoop then Target._syncSpriteLoop() end
+    if Target._syncSpriteLoop then
+        Target._syncSpriteLoop()
+    end
 end
 
 -- Zone broad phase: uniform XY grid over each zone's AABB; a zone sits in every cell it overlaps,
@@ -217,10 +249,10 @@ local ZONE_CELL_SIZE = 50.0
 -- Wider than this is treated as unbounded rather than written into thousands of buckets.
 local ZONE_MAX_CELL_SPAN = 64
 
-local zoneGrid = {}        -- cellKey -> { [id] = true }
-local zoneCellsOf = {}     -- id -> { cellKey, ... }
-local zoneBoundsOf = {}    -- id -> aabb, absent for an unbounded zone
-local zoneUnbounded = {}   -- id -> true
+local zoneGrid = {} -- cellKey -> { [id] = true }
+local zoneCellsOf = {} -- id -> { cellKey, ... }
+local zoneBoundsOf = {} -- id -> aabb, absent for an unbounded zone
+local zoneUnbounded = {} -- id -> true
 local zonesWithinSeen = {} -- scratch, see Target.zonesWithin
 local spriteZoneCount = 0
 local spriteOverrideCount = 0
@@ -237,9 +269,12 @@ local function zoneCell(x, y)
 end
 
 local function boundsContain(bounds, point)
-    return point.x >= bounds.minX and point.x <= bounds.maxX
-        and point.y >= bounds.minY and point.y <= bounds.maxY
-        and point.z >= bounds.minZ and point.z <= bounds.maxZ
+    return point.x >= bounds.minX
+        and point.x <= bounds.maxX
+        and point.y >= bounds.minY
+        and point.y <= bounds.maxY
+        and point.z >= bounds.minZ
+        and point.z <= bounds.maxZ
 end
 
 ---Registers a zone id in the broad phase. `bounds` is an
@@ -285,14 +320,18 @@ local function unindexZone(id)
     zoneBoundsOf[id] = nil
 
     local cells = zoneCellsOf[id]
-    if not cells then return end
+    if not cells then
+        return
+    end
     zoneCellsOf[id] = nil
 
     for i = 1, #cells do
         local bucket = zoneGrid[cells[i]]
         if bucket then
             bucket[id] = nil
-            if next(bucket) == nil then zoneGrid[cells[i]] = nil end
+            if next(bucket) == nil then
+                zoneGrid[cells[i]] = nil
+            end
         end
     end
 end
@@ -308,7 +347,9 @@ function Target.zonesNear(point, out)
 
     if bucket then
         for id in pairs(bucket) do
-            if boundsContain(zoneBoundsOf[id], point) then out[#out + 1] = id end
+            if boundsContain(zoneBoundsOf[id], point) then
+                out[#out + 1] = id
+            end
         end
     end
 
@@ -335,7 +376,9 @@ function Target.zonesWithin(x, y, radius, out)
     -- A wide zone lives in several buckets, so an area sweep can see an id twice.
     -- Reused scratch: the sprite loop runs at frame cadence.
     local seen = zonesWithinSeen
-    for id in pairs(seen) do seen[id] = nil end
+    for id in pairs(seen) do
+        seen[id] = nil
+    end
 
     for cx = minCx, maxCx do
         for cy = minCy, maxCy do
@@ -383,7 +426,9 @@ local maxZoneOptionDistance, maxZoneOptionRevision = 0.0, -1
 
 ---@return number
 function Target.maxZoneOptionDistance()
-    if maxZoneOptionRevision == Target.registrationRevision then return maxZoneOptionDistance end
+    if maxZoneOptionRevision == Target.registrationRevision then
+        return maxZoneOptionDistance
+    end
 
     local largest = 0.0
     for id in pairs(Target.byZone) do
@@ -391,7 +436,9 @@ function Target.maxZoneOptionDistance()
         if registration then
             for _, option in ipairs(registration.options) do
                 local distance = option.distance or registration.distance or Config.target.defaultOptionDistance
-                if distance > largest then largest = distance end
+                if distance > largest then
+                    largest = distance
+                end
             end
         end
     end
@@ -411,7 +458,9 @@ local function registerZone(id, registration, bounds)
     indexZone(id, bounds)
     if registration.drawSprite and registration.spriteCoords then
         spriteZoneCount = spriteZoneCount + 1
-        if registration.spriteOverride then spriteOverrideCount = spriteOverrideCount + 1 end
+        if registration.spriteOverride then
+            spriteOverrideCount = spriteOverrideCount + 1
+        end
     end
     syncSpriteLoop()
     touchRegistrations()
@@ -425,7 +474,9 @@ local function unregisterZone(id, registration)
     unindexZone(id)
     if registration.drawSprite and registration.spriteCoords then
         spriteZoneCount = spriteZoneCount - 1
-        if registration.spriteOverride then spriteOverrideCount = spriteOverrideCount - 1 end
+        if registration.spriteOverride then
+            spriteOverrideCount = spriteOverrideCount - 1
+        end
     end
 end
 
@@ -440,17 +491,23 @@ local function boxBounds(coords, size, rotation)
     local halfZ = size.z / 2
 
     return {
-        minX = coords.x - extentX, maxX = coords.x + extentX,
-        minY = coords.y - extentY, maxY = coords.y + extentY,
-        minZ = coords.z - halfZ, maxZ = coords.z + halfZ,
+        minX = coords.x - extentX,
+        maxX = coords.x + extentX,
+        minY = coords.y - extentY,
+        maxY = coords.y + extentY,
+        minZ = coords.z - halfZ,
+        maxZ = coords.z + halfZ,
     }
 end
 
 local function sphereBounds(coords, radius)
     return {
-        minX = coords.x - radius, maxX = coords.x + radius,
-        minY = coords.y - radius, maxY = coords.y + radius,
-        minZ = coords.z - radius, maxZ = coords.z + radius,
+        minX = coords.x - radius,
+        maxX = coords.x + radius,
+        minY = coords.y - radius,
+        maxY = coords.y + radius,
+        minZ = coords.z - radius,
+        maxZ = coords.z + radius,
     }
 end
 
@@ -458,16 +515,27 @@ end
 -- Unbounded vertical is the safe answer since the grid is XY-only.
 local function polyBounds(points, minZ, maxZ)
     local bounds = {
-        minX = math.huge, maxX = -math.huge,
-        minY = math.huge, maxY = -math.huge,
-        minZ = minZ or -math.huge, maxZ = maxZ or math.huge,
+        minX = math.huge,
+        maxX = -math.huge,
+        minY = math.huge,
+        maxY = -math.huge,
+        minZ = minZ or -math.huge,
+        maxZ = maxZ or math.huge,
     }
 
     for _, point in ipairs(points) do
-        if point.x < bounds.minX then bounds.minX = point.x end
-        if point.x > bounds.maxX then bounds.maxX = point.x end
-        if point.y < bounds.minY then bounds.minY = point.y end
-        if point.y > bounds.maxY then bounds.maxY = point.y end
+        if point.x < bounds.minX then
+            bounds.minX = point.x
+        end
+        if point.x > bounds.maxX then
+            bounds.maxX = point.x
+        end
+        if point.y < bounds.minY then
+            bounds.minY = point.y
+        end
+        if point.y > bounds.maxY then
+            bounds.maxY = point.y
+        end
     end
 
     return bounds
@@ -482,7 +550,9 @@ end
 local function idsOf(set)
     local ids = {}
     if set then
-        for id in pairs(set) do ids[#ids + 1] = id end
+        for id in pairs(set) do
+            ids[#ids + 1] = id
+        end
     end
     return ids
 end
@@ -493,33 +563,37 @@ end
 ---@param id integer
 function Target.destroyRegistration(id)
     local registration = Target.registrations[id]
-    if not registration then return end
+    if not registration then
+        return
+    end
 
     Target.registrations[id] = nil
     touchRegistrations()
     Target.ownership.untrack(id)
 
-    if registration.kind == "entity" then
+    if registration.kind == 'entity' then
         for _, entity in ipairs(registration.entities) do
             removeFromIndex(Target.byEntity, entity, id)
         end
         for _, netId in ipairs(registration.netIds or {}) do
             removeFromIndex(Target.byNetId, netId, id)
         end
-    elseif registration.kind == "model" then
+    elseif registration.kind == 'model' then
         for _, model in ipairs(registration.models) do
             removeFromIndex(Target.byModel, model, id)
         end
-    elseif registration.kind == "globalType" then
+    elseif registration.kind == 'globalType' then
         removeFromIndex(Target.byGlobalType, registration.entityType, id)
-    elseif registration.kind == "globalBone" then
+    elseif registration.kind == 'globalBone' then
         Target.byGlobalBone[id] = nil
-    elseif registration.kind == "zone" then
+    elseif registration.kind == 'zone' then
         -- Kora.zones.* attributes the zone to the resource calling into kora_lib (kora_target itself),
         -- so kora_lib's stop sweep never fires for the real consumer; tear the zone down here.
         -- See AGENTS.md "Ownership subtlety".
         unregisterZone(id, registration)
-        if registration.zoneHandle then registration.zoneHandle.remove() end
+        if registration.zoneHandle then
+            registration.zoneHandle.remove()
+        end
     end
 end
 
@@ -537,13 +611,25 @@ end)
 -- (An id that no longer exists keeps the old `true` return of the remove* calls.)
 local function mayRemove(id, kind)
     local registration = Target.registrations[id]
-    if not registration or (kind and registration.kind ~= kind) then return false end
-    if Config.target.ownerScopedRemoval == false then return true end
+    if not registration or (kind and registration.kind ~= kind) then
+        return false
+    end
+    if Config.target.ownerScopedRemoval == false then
+        return true
+    end
     local caller = GetInvokingResource()
-    if not caller or caller == GetCurrentResourceName() then return true end
+    if not caller or caller == GetCurrentResourceName() then
+        return true
+    end
     local ok, owner = pcall(Target.ownership.owner, id)
-    if not ok or owner == nil or owner == caller then return true end
-    Kora.logging.warn('registry.remove_refused', 'A resource tried to remove a registration owned by another resource; ignored', { caller = tostring(caller), registrationId = tostring(id), owner = tostring(owner) })
+    if not ok or owner == nil or owner == caller then
+        return true
+    end
+    Kora.logging.warn(
+        'registry.remove_refused',
+        'A resource tried to remove a registration owned by another resource; ignored',
+        { caller = tostring(caller), registrationId = tostring(id), owner = tostring(owner) }
+    )
     return false
 end
 Target._mayRemove = mayRemove
@@ -565,7 +651,9 @@ local function register(kind, extra, options, defaultDistance)
     local owner = GetInvokingResource() or GetCurrentResourceName()
 
     local registration = { id = id, kind = kind, options = options, distance = defaultDistance }
-    for k, v in pairs(extra) do registration[k] = v end
+    for k, v in pairs(extra) do
+        registration[k] = v
+    end
 
     Target.registrations[id] = registration
     touchRegistrations()
@@ -581,23 +669,33 @@ end
 ---@return integer id
 function Target.addEntity(entity, options, defaultDistance)
     local entities = toArray(entity)
-    assert(#entities > 0, "addEntity requires at least one entity handle.")
+    assert(#entities > 0, 'addEntity requires at least one entity handle.')
     for _, e in ipairs(entities) do
-        if type(e) ~= "number" and Config.target.skipInvalidEntities then
-            Kora.logging.warn('registry.add_entity_skipped', 'addEntity skipped an invalid entity handle', { handle = tostring(e), invoker = GetInvokingResource() or "unknown" })
+        if type(e) ~= 'number' and Config.target.skipInvalidEntities then
+            Kora.logging.warn(
+                'registry.add_entity_skipped',
+                'addEntity skipped an invalid entity handle',
+                { handle = tostring(e), invoker = GetInvokingResource() or 'unknown' }
+            )
             return nil
         end
-        assert(type(e) == "number", "Entity handles must be numbers.")
+        assert(type(e) == 'number', 'Entity handles must be numbers.')
     end
 
     -- Networked entities are also indexed by network id: their local handle
     -- changes when they leave scope and stream back in.
     local netIds = {}
-    for _, e in ipairs(entities) do netIds[#netIds + 1] = networkIdOf(e) end
+    for _, e in ipairs(entities) do
+        netIds[#netIds + 1] = networkIdOf(e)
+    end
 
-    local registration = register("entity", { entities = entities, netIds = netIds }, options, defaultDistance)
-    for _, e in ipairs(entities) do addToIndex(Target.byEntity, e, registration.id) end
-    for _, netId in ipairs(netIds) do addToIndex(Target.byNetId, netId, registration.id) end
+    local registration = register('entity', { entities = entities, netIds = netIds }, options, defaultDistance)
+    for _, e in ipairs(entities) do
+        addToIndex(Target.byEntity, e, registration.id)
+    end
+    for _, netId in ipairs(netIds) do
+        addToIndex(Target.byNetId, netId, registration.id)
+    end
 
     return registration.id
 end
@@ -610,17 +708,23 @@ end
 ---@return integer id
 function Target._addNetworkEntity(netIds, options, defaultDistance)
     local list = toArray(netIds)
-    assert(#list > 0, "addEntity requires at least one network id.")
+    assert(#list > 0, 'addEntity requires at least one network id.')
     local entities = {}
     for _, netId in ipairs(list) do
-        assert(type(netId) == "number" and netId ~= 0, "Network ids must be non-zero numbers.")
+        assert(type(netId) == 'number' and netId ~= 0, 'Network ids must be non-zero numbers.')
         local ok, entity = pcall(NetworkGetEntityFromNetworkId, netId)
-        if ok and type(entity) == "number" and entity ~= 0 then entities[#entities + 1] = entity end
+        if ok and type(entity) == 'number' and entity ~= 0 then
+            entities[#entities + 1] = entity
+        end
     end
 
-    local registration = register("entity", { entities = entities, netIds = list }, options, defaultDistance)
-    for _, e in ipairs(entities) do addToIndex(Target.byEntity, e, registration.id) end
-    for _, netId in ipairs(list) do addToIndex(Target.byNetId, netId, registration.id) end
+    local registration = register('entity', { entities = entities, netIds = list }, options, defaultDistance)
+    for _, e in ipairs(entities) do
+        addToIndex(Target.byEntity, e, registration.id)
+    end
+    for _, netId in ipairs(list) do
+        addToIndex(Target.byNetId, netId, registration.id)
+    end
 
     return registration.id
 end
@@ -630,7 +734,9 @@ end
 ---@return boolean removed
 function Target._removeNetworkEntity(netId)
     local ids = idsOf(Target.byNetId[netId])
-    for _, regId in ipairs(ids) do Target.destroyRegistration(regId) end
+    for _, regId in ipairs(ids) do
+        Target.destroyRegistration(regId)
+    end
     return #ids > 0
 end
 
@@ -642,10 +748,12 @@ end
 ---@param id? integer When given, only that registration is removed. Otherwise every registration touching `entity` is.
 ---@return boolean removed
 function Target.removeEntity(entity, id)
-    assert(type(entity) == "number", "entity must be a number.")
+    assert(type(entity) == 'number', 'entity must be a number.')
 
     if id then
-        if Target.registrations[id] and not mayRemove(id, "entity") then return false end
+        if Target.registrations[id] and not mayRemove(id, 'entity') then
+            return false
+        end
         Target.destroyRegistration(id)
         return true
     end
@@ -654,14 +762,22 @@ function Target.removeEntity(entity, id)
     local netId = networkIdOf(entity)
     if netId then
         local seen = {}
-        for _, regId in ipairs(ids) do seen[regId] = true end
+        for _, regId in ipairs(ids) do
+            seen[regId] = true
+        end
         for regId in pairs(Target.byNetId[netId] or {}) do
-            if not seen[regId] then ids[#ids + 1] = regId end
+            if not seen[regId] then
+                ids[#ids + 1] = regId
+            end
         end
     end
-    if #ids == 0 then return false end
+    if #ids == 0 then
+        return false
+    end
 
-    for _, regId in ipairs(ids) do Target.destroyRegistration(regId) end
+    for _, regId in ipairs(ids) do
+        Target.destroyRegistration(regId)
+    end
     return true
 end
 
@@ -673,16 +789,18 @@ end
 ---@return integer id
 function Target.addModel(model, options, defaultDistance)
     local rawModels = toArray(model)
-    assert(#rawModels > 0, "addModel requires at least one model.")
+    assert(#rawModels > 0, 'addModel requires at least one model.')
 
     local models = {}
     for i, m in ipairs(rawModels) do
-        assert(type(m) == "string" or type(m) == "number", "Models must be strings or numbers.")
+        assert(type(m) == 'string' or type(m) == 'number', 'Models must be strings or numbers.')
         models[i] = hashModel(m)
     end
 
-    local registration = register("model", { models = models }, options, defaultDistance)
-    for _, m in ipairs(models) do addToIndex(Target.byModel, m, registration.id) end
+    local registration = register('model', { models = models }, options, defaultDistance)
+    for _, m in ipairs(models) do
+        addToIndex(Target.byModel, m, registration.id)
+    end
 
     return registration.id
 end
@@ -694,7 +812,9 @@ end
 ---@return boolean removed
 function Target.removeModel(model, id)
     if id then
-        if Target.registrations[id] and not mayRemove(id, "model") then return false end
+        if Target.registrations[id] and not mayRemove(id, 'model') then
+            return false
+        end
         Target.destroyRegistration(id)
         return true
     end
@@ -720,7 +840,7 @@ end
 function Target.addGlobalType(entityType, options, defaultDistance)
     assert(GLOBAL_TYPES[entityType], "entityType must be 'ped', 'vehicle', 'object', or 'player'.")
 
-    local registration = register("globalType", { entityType = entityType }, options, defaultDistance)
+    local registration = register('globalType', { entityType = entityType }, options, defaultDistance)
     addToIndex(Target.byGlobalType, entityType, registration.id)
 
     return registration.id
@@ -733,15 +853,21 @@ function Target.removeGlobalType(entityType, id)
     assert(GLOBAL_TYPES[entityType], "entityType must be 'ped', 'vehicle', 'object', or 'player'.")
 
     if id then
-        if Target.registrations[id] and not mayRemove(id, "globalType") then return false end
+        if Target.registrations[id] and not mayRemove(id, 'globalType') then
+            return false
+        end
         Target.destroyRegistration(id)
         return true
     end
 
     local ids = idsOf(Target.byGlobalType[entityType])
-    if #ids == 0 then return false end
+    if #ids == 0 then
+        return false
+    end
 
-    for _, regId in ipairs(ids) do Target.destroyRegistration(regId) end
+    for _, regId in ipairs(ids) do
+        Target.destroyRegistration(regId)
+    end
     return true
 end
 
@@ -753,12 +879,12 @@ end
 ---@return integer id
 function Target.addGlobalBone(bones, options, defaultDistance)
     local boneList = toArray(bones)
-    assert(#boneList > 0, "addGlobalBone requires at least one bone name.")
+    assert(#boneList > 0, 'addGlobalBone requires at least one bone name.')
     for _, bone in ipairs(boneList) do
-        assert(type(bone) == "string", "Bone names must be strings.")
+        assert(type(bone) == 'string', 'Bone names must be strings.')
     end
 
-    local registration = register("globalBone", { bones = boneList }, options, defaultDistance)
+    local registration = register('globalBone', { bones = boneList }, options, defaultDistance)
     Target.byGlobalBone[registration.id] = boneList
 
     return registration.id
@@ -767,7 +893,9 @@ end
 ---@param id integer
 ---@return boolean removed
 function Target.removeGlobalBone(id)
-    if Target.registrations[id] and not mayRemove(id, "globalBone") then return false end
+    if Target.registrations[id] and not mayRemove(id, 'globalBone') then
+        return false
+    end
     Target.destroyRegistration(id)
     return true
 end
@@ -781,13 +909,15 @@ end
 ---@param defaultDistance? number
 ---@return integer id
 function Target.addTargetBone(entity, bone, options, defaultDistance)
-    assert(type(bone) == "string", "bone must be a string.")
-    assert(type(options) == "table" and #options > 0, "options must be a non-empty array of target options.")
+    assert(type(bone) == 'string', 'bone must be a string.')
+    assert(type(options) == 'table' and #options > 0, 'options must be a non-empty array of target options.')
 
     local boned = {}
     for i, option in ipairs(options) do
         local copy = {}
-        for k, v in pairs(option) do copy[k] = v end
+        for k, v in pairs(option) do
+            copy[k] = v
+        end
         copy.bones = { bone }
         boned[i] = copy
     end
@@ -808,9 +938,9 @@ end
 ---@param zoneOptions KoraTargetBoxZoneOptions
 ---@return integer id
 function Target.addBoxZone(zoneOptions)
-    assert(type(zoneOptions) == "table", "addBoxZone requires an options table.")
-    assert(isCoordsLike(zoneOptions.coords), "addBoxZone requires zoneOptions.coords to be a table with numeric x/y/z.")
-    assert(isCoordsLike(zoneOptions.size), "addBoxZone requires zoneOptions.size to be a table with numeric x/y/z.")
+    assert(type(zoneOptions) == 'table', 'addBoxZone requires an options table.')
+    assert(isCoordsLike(zoneOptions.coords), 'addBoxZone requires zoneOptions.coords to be a table with numeric x/y/z.')
+    assert(isCoordsLike(zoneOptions.size), 'addBoxZone requires zoneOptions.size to be a table with numeric x/y/z.')
 
     local options = validateOptions(zoneOptions.options)
     local allowInVehicle = zoneAllowInVehicle(zoneOptions)
@@ -829,7 +959,7 @@ function Target.addBoxZone(zoneOptions)
 
     registerZone(id, {
         id = id,
-        kind = "zone",
+        kind = 'zone',
         options = options,
         distance = zoneOptions.distance,
         allowInVehicle = allowInVehicle,
@@ -855,10 +985,15 @@ end
 ---@param zoneOptions KoraTargetSphereZoneOptions
 ---@return integer id
 function Target.addSphereZone(zoneOptions)
-    assert(type(zoneOptions) == "table", "addSphereZone requires an options table.")
-    assert(isCoordsLike(zoneOptions.coords), "addSphereZone requires zoneOptions.coords to be a table with numeric x/y/z.")
-    assert(type(zoneOptions.radius) == "number" and zoneOptions.radius > 0,
-        "addSphereZone requires zoneOptions.radius to be a positive number.")
+    assert(type(zoneOptions) == 'table', 'addSphereZone requires an options table.')
+    assert(
+        isCoordsLike(zoneOptions.coords),
+        'addSphereZone requires zoneOptions.coords to be a table with numeric x/y/z.'
+    )
+    assert(
+        type(zoneOptions.radius) == 'number' and zoneOptions.radius > 0,
+        'addSphereZone requires zoneOptions.radius to be a positive number.'
+    )
 
     local options = validateOptions(zoneOptions.options)
     local allowInVehicle = zoneAllowInVehicle(zoneOptions)
@@ -874,7 +1009,7 @@ function Target.addSphereZone(zoneOptions)
 
     registerZone(id, {
         id = id,
-        kind = "zone",
+        kind = 'zone',
         options = options,
         distance = zoneOptions.distance,
         allowInVehicle = allowInVehicle,
@@ -902,11 +1037,10 @@ end
 ---@param zoneOptions KoraTargetPolyZoneOptions
 ---@return integer id
 function Target.addPolyZone(zoneOptions)
-    assert(type(zoneOptions) == "table", "addPolyZone requires an options table.")
-    assert(type(zoneOptions.points) == "table" and #zoneOptions.points >= 3,
-        "addPolyZone requires at least 3 points.")
+    assert(type(zoneOptions) == 'table', 'addPolyZone requires an options table.')
+    assert(type(zoneOptions.points) == 'table' and #zoneOptions.points >= 3, 'addPolyZone requires at least 3 points.')
     for i, point in ipairs(zoneOptions.points) do
-        assert(isCoordsLike(point), ("addPolyZone requires points[%d] to be a table with numeric x/y/z."):format(i))
+        assert(isCoordsLike(point), ('addPolyZone requires points[%d] to be a table with numeric x/y/z.'):format(i))
     end
 
     local options = validateOptions(zoneOptions.options)
@@ -925,13 +1059,14 @@ function Target.addPolyZone(zoneOptions)
 
     registerZone(id, {
         id = id,
-        kind = "zone",
+        kind = 'zone',
         options = options,
         distance = zoneOptions.distance,
         allowInVehicle = allowInVehicle,
         zoneHandle = zoneHandle,
         -- Callers may place the icon at the counter instead of the poly centre.
-        spriteCoords = zoneOptions.spriteCoords and copyCoords(zoneOptions.spriteCoords) or polySpriteCoords(zoneOptions.points),
+        spriteCoords = zoneOptions.spriteCoords and copyCoords(zoneOptions.spriteCoords)
+            or polySpriteCoords(zoneOptions.points),
         drawSprite = zoneOptions.drawSprite ~= false,
         spriteOverride = zoneOptions.drawSprite == true,
     }, polyBounds(zoneOptions.points, zoneOptions.minZ, zoneOptions.maxZ))
@@ -957,7 +1092,9 @@ function Target._addCustomZone(contains, options, defaultDistance, spriteCoords,
     local removed = false
     local zoneHandle = {
         contains = contains,
-        remove = function() removed = true end,
+        remove = function()
+            removed = true
+        end,
     }
     registerZone(id, {
         id = id,
@@ -985,16 +1122,21 @@ end
 ---@return table bounds
 function Target._zoneBounds(x, y, extentX, extentY, minZ, maxZ)
     return {
-        minX = x - extentX, maxX = x + extentX,
-        minY = y - extentY, maxY = y + extentY,
-        minZ = minZ or -math.huge, maxZ = maxZ or math.huge,
+        minX = x - extentX,
+        maxX = x + extentX,
+        minY = y - extentY,
+        maxY = y + extentY,
+        minZ = minZ or -math.huge,
+        maxZ = maxZ or math.huge,
     }
 end
 
 ---@param id integer
 ---@return boolean removed
 function Target.removeZone(id)
-    if not mayRemove(id, "zone") then return false end
+    if not mayRemove(id, 'zone') then
+        return false
+    end
 
     Target.destroyRegistration(id)
     return true
@@ -1002,13 +1144,15 @@ end
 
 ---@param enabled boolean
 function Target.setEnabled(enabled)
-    assert(type(enabled) == "boolean", "enabled must be a boolean.")
+    assert(type(enabled) == 'boolean', 'enabled must be a boolean.')
     Target.enabled = enabled
     if not enabled then
         Target.active = false
         Target.success = false
         Target.hovering = nil
-        if Target._cancelCurrentTargeting then Target._cancelCurrentTargeting() end
+        if Target._cancelCurrentTargeting then
+            Target._cancelCurrentTargeting()
+        end
     end
 end
 
@@ -1034,18 +1178,20 @@ end
 ---@return boolean? ok `nil` if the callback itself failed (timeout/handshake failure -- check kora_lib's own console). Otherwise `true`/`false` reflecting the server action's own outcome (unknown action name, missing/too-far entity, the handler erroring, or the handler's own deliberate `return false, reason`).
 ---@return any ... The handler's own remaining return values on success (`ok == true`), or the failure reason string (`ok == false`). Nothing at all when `ok` is `nil`.
 function Target.runServerAction(name, entity, maxDistance, ...)
-    assert(type(name) == "string" and #name > 0, "runServerAction requires a name.")
+    assert(type(name) == 'string' and #name > 0, 'runServerAction requires a name.')
 
     local netId
 
     if entity then
-        assert(NetworkGetEntityIsNetworked(entity),
-            "runServerAction requires a networked entity (a real ped/vehicle/player) -- entities from " ..
-            "Kora.entities.create aren't networked and have no server-side twin to validate distance against.")
+        assert(
+            NetworkGetEntityIsNetworked(entity),
+            'runServerAction requires a networked entity (a real ped/vehicle/player) -- entities from '
+                .. "Kora.entities.create aren't networked and have no server-side twin to validate distance against."
+        )
         netId = NetworkGetNetworkIdFromEntity(entity)
     end
 
-    return Kora.callback.trigger("kora_target:server:runAction", name, netId, maxDistance, ...)
+    return Kora.callback.trigger('kora_target:server:runAction', name, netId, maxDistance, ...)
 end
 
 -- kora_lib invokes the binding once with the hydrated active snapshot and again
